@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0a1a2a"/>
+  <!-- Großsegel und Vorsegel -->
+  <path d="M262 108 L262 318 L380 318 Z" fill="#e8f4fb"/>
+  <path d="M244 136 L244 318 L150 318 Z" fill="#9fd8f2"/>
+  <!-- Rumpf -->
+  <path d="M140 336 L392 336 L362 366 L170 366 Z" fill="#e8f4fb"/>
+  <!-- Wellen -->
+  <g stroke="#4fc3f7" stroke-width="20" stroke-linecap="round" fill="none">
+    <path d="M96 404 q40 -30 80 0 t80 0 t80 0 t80 0"/>
+    <path d="M96 448 q40 -30 80 0 t80 0 t80 0 t80 0" opacity="0.5"/>
+  </g>
+</svg>

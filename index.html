@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1a2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Seewetter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Seewetter – Revierbericht aus mehreren Quellen</title>
+<style>
+:root{
+  --bg:#0a1a2a; --bg2:#0f2438; --card:#132c44; --line:#22425f; --text:#e6eef6; --mut:#8ea6bd;
+  --acc:#4fc3f7; --ok:#66bb6a; --warn:#ffb300; --bad:#ef5350; --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.night{filter:grayscale(1) sepia(1) hue-rotate(-50deg) saturate(4) brightness(.55)}
+a{color:var(--acc)}
+button,select,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:1000;background:rgba(10,26,42,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center}
+header .t{flex:1;min-width:0}
+header h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;line-height:1;min-width:40px}
+.ib:active{transform:scale(.96)}
+main{max-width:980px;margin:0 auto;padding:12px 12px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 14px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .r{margin-left:auto;font-weight:400;font-size:12px;color:var(--mut)}
+.card h3{font-size:14.5px;margin:14px 0 6px}
+.mut{color:var(--mut)} .sm{font-size:12.5px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.p-hoch{background:rgba(102,187,106,.18);color:#9be59f;border-color:rgba(102,187,106,.4)}
+.p-mittel{background:rgba(255,179,0,.15);color:#ffd36b;border-color:rgba(255,179,0,.4)}
+.p-gering{background:rgba(239,83,80,.18);color:#ff9a98;border-color:rgba(239,83,80,.45)}
+.warnbox{border-left:4px solid var(--bad);background:rgba(239,83,80,.10);padding:10px 12px;border-radius:10px;margin:0 0 12px}
+.warnbox.y{border-left-color:var(--warn);background:rgba(255,179,0,.09)}
+.warnbox b{display:block;margin-bottom:2px}
+.warnbox .w{margin:3px 0}
+.per{border-top:1px solid var(--line);padding:10px 0}
+.per:first-of-type{border-top:0;padding-top:2px}
+.per .h{display:flex;gap:8px;align-items:center;margin-bottom:3px;font-weight:600;flex-wrap:wrap}
+.per .h .mut{font-weight:400;font-size:12px}
+.per p{margin:2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;user-select:none}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip.off{opacity:.38;text-decoration:line-through}
+.chip.on{border-color:var(--acc);background:rgba(79,195,247,.15);color:#bfe9fb}
+.chart{position:relative;width:100%;touch-action:pan-y}
+.chart svg{display:block;width:100%}
+.tip{position:absolute;top:4px;pointer-events:none;background:rgba(6,16,26,.95);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;white-space:nowrap;z-index:5;display:none}
+.tip .row{display:flex;gap:6px;align-items:center}
+.tip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table.g{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+table.g th,table.g td{padding:3px 2px;text-align:center;min-width:38px;border-bottom:1px solid rgba(34,66,95,.6)}
+table.g thead th{background:var(--bg2);color:var(--mut);font-weight:600;position:sticky;top:0}
+table.g .lab{position:sticky;left:0;z-index:2;background:var(--bg2);text-align:left;min-width:92px;max-width:118px;padding:3px 6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+table.g thead .lab{z-index:3}
+table.g td b{display:block;font-size:13px}
+table.g td em{display:block;font-style:normal;font-size:10.5px;opacity:.85}
+table.g td em.hs{opacity:1;font-size:10px;margin-top:1px;padding:0 2px;border-radius:4px;background:rgba(0,0,0,.25)}
+table.g td .ar{display:inline-block;font-size:13px;line-height:1}
+table.g tr.cons td{font-weight:700}
+table.g tr.sep td,table.g tr.sep th{border-top:2px solid var(--line)}
+table.g th.day{border-left:2px solid var(--line)}
+table.g thead tr:first-child th.day{text-align:left;padding-left:6px}
+table.g td.dl{border-left:2px solid var(--line)}
+table.g td.lab a{color:var(--text);text-decoration:none}
+.grid2{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.grid2{grid-template-columns:1fr 1fr}}
+.src{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);text-decoration:none;color:var(--text);margin-bottom:8px}
+.src b{color:var(--acc)} .src .tag{float:right;font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(79,195,247,.15);color:var(--acc)}
+.src .tag.c{background:rgba(255,255,255,.08);color:var(--mut)}
+ul.notes{margin:0;padding-left:18px} ul.notes li{margin:0 0 7px}
+table.mi{width:100%;border-collapse:collapse;font-size:12.5px}
+table.mi td,table.mi th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.mi th{color:var(--mut);font-weight:600}
+.st-ok{color:#9be59f}.st-dup{color:var(--mut)}.st-err{color:#ff9a98}
+.rank{counter-reset:r;list-style:none;padding:0;margin:0}
+.rank li{counter-increment:r;padding:6px 0 6px 30px;position:relative;border-bottom:1px dashed var(--line)}
+.rank li:before{content:counter(r);position:absolute;left:0;top:6px;width:22px;height:22px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);text-align:center;font-size:12px;line-height:20px;color:var(--acc)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--acc);color:#04263a;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.btn.s{background:var(--bg2);color:var(--text);border:1px solid var(--line);font-weight:600}
+.banner{background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.4);color:#ffe08a;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+.loading{padding:40px 10px;text-align:center;color:var(--mut)}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* Großwetterlage */
+.syn p{margin:0 0 8px}
+.syn .lead{font-size:15.5px}
+.syn .regime{display:inline-block;margin:2px 0 8px;padding:4px 10px;border-radius:8px;background:rgba(79,195,247,.14);border:1px solid rgba(79,195,247,.35);font-weight:700;color:#cdeefc}
+#synMap{border-radius:12px;border:1px solid var(--line);margin:8px 0 6px;overflow:hidden;background:#dce8ef}
+#synMap svg{display:block;width:100%;height:auto}
+.hl{font:800 20px/1 system-ui,sans-serif;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.hl small{display:block;font:700 11px/1.1 system-ui,sans-serif}
+.hl.H{color:#1565c0}.hl.T{color:#c62828}
+.isolab{font:600 10px/1 system-ui,sans-serif;color:#37474f;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff;white-space:nowrap}
+.warr{font:700 13px/1 system-ui;text-shadow:0 0 2px rgba(255,255,255,.9)}
+.subdot{width:10px;height:10px;border-radius:50%;background:#ff6f00;border:2px solid #fff;box-shadow:0 0 2px #000}
+.centers{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.centers span{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--bg2);border:1px solid var(--line)}
+.centers b.H{color:#64b5f6}.centers b.T{color:#ef9a9a}
+/* Teilgebiete */
+.subc{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:10px 12px;margin-bottom:10px;scroll-margin-top:70px}
+.subc .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.subc .hd b{font-size:14.5px}
+.subc .hd .pill{margin-left:auto}
+.subc .ln{font-size:13.5px;margin:5px 0;display:grid;grid-template-columns:62px 1fr;gap:6px}
+.subc .ln .k{color:var(--mut)}
+table.g td.lab2{white-space:normal;font-size:11.5px;line-height:1.2;min-width:96px;max-width:104px}
+.subc .tg{font-size:11.5px;color:#ffcc80}
+.subc .more{margin-top:6px}
+.det{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.det h3:first-child{margin-top:0}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:none}
+.sheet.on{display:block}
+.sheet .in{position:absolute;left:0;right:0;bottom:0;top:6%;background:var(--bg);border-radius:18px 18px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+.sheet .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet .hd h3{margin:0;font-size:16px;flex:1}
+.sheet .bd{overflow:auto;padding:12px 14px 40px;flex:1;-webkit-overflow-scrolling:touch}
+.sheet input[type=search],.sheet input[type=text]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.area{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:6px;cursor:pointer}
+.area.sel{border-color:var(--acc)}
+.area .nm{display:flex;justify-content:space-between;gap:8px}
+.area small{color:var(--mut)}
+.area .sl{font-size:12px;color:var(--mut);margin-top:2px}
+.area .sl mark{background:rgba(79,195,247,.25);color:var(--text);border-radius:3px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#map{height:280px;border-radius:12px;border:1px solid var(--line);margin:8px 0;display:none;background:#0d2236}
+.set{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.set select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.foot{font-size:12px;color:var(--mut);text-align:center;margin-top:20px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--mut)}
+details.fold summary{cursor:pointer;color:var(--acc);font-size:13px;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">
+    <h1 id="hTitle">Seewetter</h1>
+    <div class="sub" id="hSub">Revier wählen</div>
+  </div>
+  <button class="ib" id="bArea" title="Revier wählen" aria-label="Revier wählen">📍</button>
+  <button class="ib" id="bReload" title="Aktualisieren" aria-label="Aktualisieren">⟳</button>
+  <button class="ib" id="bSet" title="Einstellungen" aria-label="Einstellungen">⚙︎</button>
+</header>
+
+<main id="main">
+  <div class="loading" id="intro">
+    <p style="font-size:17px;color:var(--text)">Seewetter-Revierbericht aus mehreren Quellen</p>
+    <p>Großwetterlage mit Isobarenkarte, danach jedes Teilgebiet des Reviers einzeln: Wind, Böen, Seegang, Dünung und Luftdruck aus bis zu 10 Wetter- und 4 Wellenmodellen. Dazu die amtlichen Seewetterberichte und Hinweise, welche Quelle im Revier am verlässlichsten ist.</p>
+    <p><button class="btn" id="bStart">Revier wählen</button></p>
+  </div>
+  <div id="out"></div>
+</main>
+
+<!-- Revierauswahl -->
+<div class="sheet" id="shArea"><div class="in">
+  <div class="hd"><h3>Revier wählen</h3><button class="ib" data-close>✕</button></div>
+  <div class="bd">
+    <input type="search" id="q" placeholder="Suchen (z. B. Kanaren, Fehmarn, Kykladen)…" autocomplete="off">
+    <div id="areaList"></div>
+    <div class="grp">Eigene Position (Einzelpunkt)</div>
+    <div class="row2">
+      <input type="text" id="cLat" placeholder="Breite, z. B. 28°07,5'N" inputmode="text">
+      <input type="text" id="cLon" placeholder="Länge, z. B. 15°25'W" inputmode="text">
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="bCustom">Position übernehmen</button>
+      <button class="btn s" id="bGps">GPS</button>
+      <button class="btn s" id="bMap">Auf Karte wählen</button>
+    </div>
+    <div id="map"></div>
+    <div class="sm mut" id="cMsg" style="margin-top:6px"></div>
+  </div>
+</div></div>
+
+<!-- Einstellungen -->
+<div class="sheet" id="shSet"><div class="in" style="top:30%">
+  <div class="hd"><h3>Einstellungen</h3><button class="ib" data-close>✕</button></div>
+  <div class="bd">
+    <div class="set"><span>Vorhersagezeitraum</span><select id="sDays"><option value="3">3 Tage</option><option value="4">4 Tage</option><option value="5">5 Tage</option><option value="7">7 Tage</option></select></div>
+    <div class="set"><span>Tabellen-Raster</span><select id="sStep"><option value="1">stündlich</option><option value="2">2-stündlich</option><option value="3">3-stündlich</option><option value="6">6-stündlich</option></select></div>
+    <div class="set"><span>Windeinheit</span><select id="sUnit"><option value="kn">Knoten</option><option value="bft">Beaufort</option><option value="ms">m/s</option><option value="kmh">km/h</option></select></div>
+    <div class="set"><span>Datensparmodus (48 h, ohne Ensemble und Strömung – für langsame Verbindungen)</span><select id="sSpar"><option value="0">aus</option><option value="1">an</option></select></div>
+    <div class="set"><span>Nachtmodus (rot, schont Nachtsicht)</span><select id="sNight"><option value="0">aus</option><option value="1">an</option></select></div>
+    <p class="sm mut">Einstellungen und die letzten Berichte werden auf diesem Gerät gespeichert, damit du sie auch ohne Netz auf See ansehen kannst.</p>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Modelle
+   ============================================================ */
+const WIND_MODELS = {
+  ecmwf_ifs:            {name:'ECMWF IFS HRES', short:'ECMWF', prov:'Europäisches Zentrum (EZMW)', res:'9 km', color:'#4FC3F7', global:true},
+  dwd_icon_seamless:    {name:'DWD ICON', short:'ICON', prov:'Deutscher Wetterdienst', res:'2–11 km (D2/EU/Global)', color:'#81C784', global:true},
+  ncep_gfs_seamless:    {name:'NOAA GFS', short:'GFS', prov:'NOAA / NCEP (USA)', res:'~13–25 km', color:'#FFB74D', global:true},
+  meteofrance_seamless: {name:'Météo-France ARPEGE/AROME', short:'MétéoFr', prov:'Météo-France', res:'1–25 km', color:'#F06292', global:true},
+  ukmo_seamless:        {name:'UK Met Office', short:'UKMO', prov:'Met Office (UK)', res:'2–10 km', color:'#E57373', global:true},
+  ecmwf_aifs025_single: {name:'ECMWF AIFS (KI-Modell)', short:'AIFS', prov:'EZMW, KI-basiert', res:'0,25° (~25 km)', color:'#B39DDB', global:true},
+  knmi_seamless:        {name:'KNMI Harmonie-AROME', short:'KNMI', prov:'KNMI (Niederlande)', res:'2 km', color:'#4DB6AC'},
+  dmi_seamless:         {name:'DMI Harmonie-AROME', short:'DMI', prov:'DMI (Dänemark)', res:'2 km', color:'#C5E1A5'},
+  metno_seamless:       {name:'MET Norway Nordic', short:'MET-No', prov:'MET Norway', res:'1 km', color:'#90A4AE'},
+  italia_meteo_arpae_icon_2i:{name:'ItaliaMeteo ICON-2I', short:'IT-2I', prov:'ItaliaMeteo / ARPAE', res:'2 km', color:'#FFD54F'},
+  cmc_gem_seamless:     {name:'Kanada GEM', short:'GEM', prov:'Environment Canada', res:'2,5–15 km', color:'#BCAAA4'}
+};
+const WAVE_MODELS = {
+  ecmwf_wam:        {name:'ECMWF WAM', short:'EC-WAM', prov:'EZMW', res:'9 km', color:'#4FC3F7'},
+  meteofrance_wave: {name:'Météo-France MFWAM', short:'MFWAM', prov:'Météo-France', res:'~8 km, 3-stdl.', color:'#F06292'},
+  ewam:             {name:'DWD EWAM (Europa)', short:'EWAM', prov:'Deutscher Wetterdienst', res:'~5 km', color:'#81C784'},
+  gwam:             {name:'DWD GWAM (nicht im Konsens)', short:'GWAM', prov:'Deutscher Wetterdienst', res:'~25 km', color:'#A5D6A7'},
+  ncep_gfswave016:  {name:'NOAA GFS-Wave', short:'GFS-W', prov:'NOAA / NCEP', res:'~16 km', color:'#FFB74D'},
+  ncep_gfswave025:  {name:'NOAA GFS-Wave', short:'GFS-W', prov:'NOAA / NCEP', res:'~25 km', color:'#FFB74D'}
+};
+const WIND_VARS = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation,visibility,cape,temperature_2m';
+const WAVE_VARS = 'wave_height,wave_direction,wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period';
+const CUR_VARS  = 'ocean_current_velocity,ocean_current_direction,sea_surface_temperature,sea_level_height_msl';
+
+/* ============================================================
+   Quellen & Verlässlichkeitshinweise je Revier-Typ
+   ============================================================ */
+const L = {
+  aemet:   {n:'AEMET – Predicción marítima', u:'https://www.aemet.es/es/eltiempo/prediccion/maritima', d:'Amtliche Küsten- (bis 20 sm) und Hochseeberichte Spaniens inkl. Warnungen; Karten bis 5 Tage.', o:1},
+  aemetAv: {n:'AEMET – Avisos (Warnungen)', u:'https://www.aemet.es/es/eltiempo/prediccion/avisos', d:'Amtliche Wetterwarnungen inkl. „fenómenos costeros“.', o:1},
+  meteonav:{n:'AEMET MeteoNav', u:'https://meteonav.aemet.es/MeteoNav/', d:'Wind- und Seegangsvorhersage entlang einer selbst gezeichneten Route.', o:1},
+  portus:  {n:'Puertos del Estado – PORTUS', u:'https://portus.puertos.es/', d:'Messbojen (Ist-Werte!), Gezeiten und Seegangsvorhersagen für spanische Gewässer.', o:1},
+  ipma:    {n:'IPMA – Mar e Náutica', u:'https://www.ipma.pt/pt/maritima/', d:'Amtliche Seewetterberichte & Seegangskarten Portugal, Madeira, Azoren.', o:1},
+  mf:      {n:'Météo-France – Météo marine', u:'https://meteofrance.com/meteo-marine', d:'Amtliche Bulletins „côte“ (bis 20 sm), „large“ und Warnungen (BMS).', o:1},
+  moShip:  {n:'Met Office – Shipping Forecast', u:'https://www.metoffice.gov.uk/weather/specialist-forecasts/coast-and-sea/shipping-forecast', d:'Amtlicher britischer Seewetterbericht inkl. Sturmwarnungen.', o:1},
+  moInsh:  {n:'Met Office – Inshore Waters', u:'https://www.metoffice.gov.uk/weather/specialist-forecasts/coast-and-sea/print/inshore-waters-forecast', d:'Küstenvorhersage bis 12 sm, 4× täglich – für Küstentörns die wichtigere.', o:1},
+  bsh:     {n:'BSH/DWD – Seewetter', u:'https://marineforecast.bsh.de/Seewetter/', d:'Wind, Druck, Seegang, Regenradar und amtliche DWD-Warnungen für deutsche Küstengewässer.', o:1},
+  dwd:     {n:'DWD – Wetter und Warnungen', u:'https://www.dwd.de/', d:'Seewetterberichte Nord-/Ostsee (alle 3 h aktualisiert), Mittelmeer, Starkwind-/Sturmwarnungen.', o:1},
+  dmi:     {n:'DMI – Hav og is', u:'https://www.dmi.dk/', d:'Amtlicher Seewetterbericht Dänemark (Kattegat, Belte, Ostsee).', o:1},
+  smhi:    {n:'SMHI – Sjöväder', u:'https://www.smhi.se/', d:'Amtlicher Seewetterbericht Schweden.', o:1},
+  yr:      {n:'MET Norway / Yr', u:'https://www.yr.no/', d:'Vorhersagen des norwegischen Wetterdienstes (MET Nordic, 1 km).', o:1},
+  knmi:    {n:'KNMI', u:'https://www.knmi.nl/', d:'Amtliche Vorhersagen und Warnungen Niederlande.', o:1},
+  dhmz:    {n:'DHMZ – Prognose für die Adria', u:'https://meteo.hr/prognoze_e.php?section=prognoze_specp&param=jadran', d:'Seewetterbericht des Marine-Wetterzentrums Split (auch Deutsch/Englisch), ALADIN-Karten.', o:1},
+  meteoam: {n:'Aeronautica Militare – Meteo mare', u:'https://www.meteoam.it/', d:'Amtlicher italienischer Seewetterdienst.', o:1},
+  hnms:    {n:'HNMS (EMY) – Griechenland', u:'https://www.hnms.gr/', d:'Amtliche Seewetterberichte & Warnungen für griechische Seegebiete.', o:1},
+  poseidon:{n:'POSEIDON (HCMR)', u:'https://poseidon.hcmr.gr/', d:'Hochaufgelöste Wind-/Wellenkarten für griechische Gewässer (Forschungsinstitut).', o:1},
+  mgm:     {n:'MGM – Türkischer Wetterdienst', u:'https://www.mgm.gov.tr/', d:'Amtliche Seewetterberichte Türkei (TR/EN), auch über UKW.', o:1},
+  nhc:     {n:'NOAA National Hurricane Center', u:'https://www.nhc.noaa.gov/', d:'Tropische Wirbelstürme – in der Saison täglich prüfen!', o:1},
+  opc:     {n:'NOAA Ocean Prediction Center', u:'https://ocean.weather.gov/', d:'Bodendruck- & Seegangskarten, Hochseeberichte Nordatlantik.', o:1},
+  nwsHs:   {n:'NWS High Seas Forecasts', u:'https://www.weather.gov/marine/hsmz', d:'Amtliche US-Hochseeberichte (METAREA IV).', o:1},
+  moChart: {n:'Met Office – Bodendruckkarten mit Fronten', u:'https://weather.metoffice.gov.uk/maps-and-charts/surface-pressure', d:'Analyse und Vorhersagekarten bis 5 Tage für Europa und den Nordostatlantik – die Fronten fehlen in der automatischen Karte hier.', o:1},
+  dwdChart:{n:'DWD – Bodenwetterkarte Europa', u:'https://www.dwd.de/hobbymet', d:'Von Meteorologen analysierte Bodenwetterkarten mit Fronten.', o:1},
+  windy:   {n:'Windy.com', u:'https://www.windy.com/', d:'Kartenvergleich ECMWF/ICON/GFS u. a. – gut für das Gesamtbild.', o:0},
+  windguru:{n:'Windguru', u:'https://www.windguru.cz/', d:'Hochaufgelöste WRF-Läufe für viele Spots (auch Kanaren).', o:0},
+  windfinder:{n:'Windfinder Superforecast', u:'https://www.windfinder.com/', d:'5-km-Modell u. a. für Europa und die Kanaren.', o:0}
+};
+const metaLink = n => ({n:`WMO – Hochseebericht METAREA ${['','I','II','III','IV'][n]||n}`, u:`https://wwmiws.wmo.int/index.php/metareas/bulletinset/${n}/html`, d:'Amtliche GMDSS-Hochseeberichte & Warnungen (wie über Inmarsat-C/SafetyNET).', o:1});
+const GEN_NOTE = 'Amtliche Seewetterberichte sind von Meteorologinnen und Meteorologen geprüft und rechtlich maßgeblich. Die Modelldaten hier sind ungeprüfte Rohdaten – ideal, um Unsicherheit zu erkennen, aber kein Ersatz.';
+
+const TAGS = {
+  canarias: {label:'Kanarische Inseln', meta:2, src:['aemet','aemetAv','meteonav','portus','windguru','windfinder'],
+    rank:['AEMET Küstenbericht (predicción costera) – berücksichtigt Düsen und Lee', 'AEMET HARMONIE-AROME (2,5 km) über AEMET-Karten/MeteoNav bzw. Windguru/Windfinder-Hochauflösung', 'ECMWF IFS (hier in der App) für die Passatstärke, ICON als Gegencheck', 'GFS/AIFS nur für die Großwetterlage'],
+    notes:[
+      '<b>Beschleunigungszonen (Düsen):</b> Zwischen den Inseln und an den Inselspitzen frischt der Passat häufig um 10–20 kn gegenüber dem freien Passat auf – teils innerhalb weniger Minuten. Globale Modelle (9–25 km) lösen die Inseln nicht auf; ihre Werte entsprechen eher dem ungestörten Passat. Früh reffen.',
+      '<b>Typische Düsen:</b> Bocayna-Straße (Lanzarote–Fuerteventura), Punta de Jandía, NO- und SO-Ecke Gran Canarias, Kanal Gran Canaria–Teneriffa, Punta Rasca und Teno (Teneriffa), Nord- und Südspitze La Gomeras, La Restinga (El Hierro).',
+      '<b>Lee/Windschatten:</b> Südwestlich der hohen Inseln oft Flaute oder drehende, böige Winde mit Fallböen – der Übergang zur Düse kann schlagartig sein.',
+      '<b>Seegang:</b> NW-Dünung aus Nordatlantik-Tiefs trifft v. a. Nord- und Westküsten. Wellenmodelle sind auf offener See gut, unterschätzen die Höhen in Küstennähe aber häufig.',
+      '<b>Ist-Werte:</b> Bojen von Puertos del Estado (PORTUS) zeigen, ob die Vorhersage gerade passt.'
+    ]},
+  madeira: {label:'Madeira', meta:2, src:['ipma'], rank:['IPMA-Seewetterbericht & IPMA-Seegangskarten (SWAN-Modell küstennah)','ECMWF IFS / WAM','ICON, Météo-France als Vergleich'],
+    notes:['<b>Düsen:</b> An den Inselspitzen (Ponta de São Lourenço, Ponta do Pargo) und zwischen Madeira und Porto Santo deutlich mehr Wind als modelliert; die Südküste liegt meist im Lee.','<b>Seegang:</b> IPMA rechnet ein eigenes Küsten-Seegangsmodell (SWAN) für Madeira – küstennah genauer als globale Wellenmodelle.']},
+  azores: {label:'Azoren', meta:2, src:['ipma','opc'], rank:['IPMA-Seewetterbericht','ECMWF IFS (Tiefzugbahnen)','GFS/ICON zur Abschätzung der Unsicherheit'],
+    notes:['<b>Fronten & Tiefs</b> ziehen schnell durch; das Timing kann zwischen Modellen um 6–12 h abweichen. Große Streuung = unsichere Lage, Reserve einplanen.','Zwischen den Inseln (z. B. Kanal Faial–Pico) Düseneffekte und Kapeffekte.','IPMA betreibt ein eigenes Seegangsmodell (SWAN) auch für die Azoren.']},
+  iberia: {label:'Iberische Atlantikküste', meta:2, src:['aemet','ipma','portus','aemetAv'], rank:['AEMET (Galicien, Golf von Cádiz) bzw. IPMA (Portugal) – amtlich','ECMWF IFS + ECMWF WAM','ICON / Météo-France'],
+    notes:['<b>Portugiesischer Norder (Nortada):</b> Im Sommer kräftiger Nord, nachmittags an Kaps (Finisterre, Roca, São Vicente) verstärkt – Kapnähe oft 1–2 Bft über Modellwert.','Das AEMET-Zentrum A Coruña stützt sich für den Seegang vor allem auf ECMWF WAM; an der Küste werden Wellenhöhen tendenziell unterschätzt.','<b>Barren-Häfen</b> (viele portugiesische Häfen) können bei hoher Dünung gesperrt sein – Status beim Hafenkapitän prüfen.']},
+  gibraltar: {label:'Straße von Gibraltar', meta:2, src:['aemet','portus','aemetAv'], rank:['AEMET-Küstenbericht (Estrecho)','Höher aufgelöste Modelle (ICON-Regional, AROME/ARPEGE)','ECMWF IFS'],
+    notes:['<b>Levante (O) und Poniente (W)</b> werden in der Straße kanalisiert und deutlich verstärkt; bei Levante oft 1–2 Bft mehr als im Alborán-Becken.','Starke Gezeiten- und Oberflächenströmung (Atlantik → Mittelmeer). Wind gegen Strom erzeugt kurze, steile See, die Wellenmodelle kaum abbilden.','Globale Modelle unterschätzen die Düse – Böenwerte als Untergrenze lesen.']},
+  spainmed: {label:'Spanisches Mittelmeer & Balearen', meta:3, src:['aemet','aemetAv','portus','meteonav'], rank:['AEMET-Küstenbericht (Zentrum Palma)','Météo-France AROME (bei Mistral-/Tramontana-Lagen)','ECMWF IFS / ICON'],
+    notes:['<b>Tramontana/Mistral:</b> Bei Mistral im Golfe du Lion greift der Nordwind oft bis Menorca und Mallorca durch – Nordküsten exponiert, Kanal Mallorca–Menorca verstärkt.','<b>Seebrise:</b> Nachmittags 10–15 kn, in Modellen oft schwächer; nachts Landwind.','<b>Herbst:</b> Gewitter und Kaltlufttropfen (DANA) mit plötzlichen Sturmböen – auf den Gewitterhinweis (CAPE) und AEMET-Warnungen achten.']},
+  francemed: {label:'Französisches Mittelmeer & Korsika', meta:3, src:['mf'], rank:['Météo-France Bulletins „côte“/„large“','Météo-France AROME (in „MétéoFr“ enthalten)','ECMWF IFS, ICON'],
+    notes:['<b>Mistral & Tramontane:</b> AROME ist hier das Referenzmodell; globale Modelle unterschätzen Spitzen und Böen oft deutlich.','<b>Bouches de Bonifacio:</b> W-Lagen werden in der Straße um 1–2 Bft verstärkt, dazu kurze, steile See.','Bulletins werden auch über UKW durch die CROSS ausgestrahlt.']},
+  italy: {label:'Italienische Gewässer', meta:3, src:['meteoam','mf'], rank:['Aeronautica Militare (amtlich)','ItaliaMeteo ICON-2I (2 km)','Météo-France AROME (Ligurien/Korsika), ECMWF IFS'],
+    notes:['Meerengen (Messina, Bonifacio, Piombino/Elba) verstärken den Wind spürbar.','Tyrrhenisches Meer: Mistral-Ausläufer und Libeccio (SW) mit langem Fetch → hohe See an der Westküste.','Sommer/Herbst: Gewitterlinien mit Sturmböen, die kein Modell punktgenau trifft.']},
+  adriatic: {label:'Adria', meta:3, src:['dhmz','meteoam'], rank:['DHMZ-Seewetterbericht (Marine-Wetterzentrum Split)','DHMZ ALADIN-HR-Karten','ItaliaMeteo ICON-2I, dann ECMWF/ICON'],
+    notes:['<b>Bora (Bura):</b> böiger Fallwind aus NO – unter dem Velebit, bei Senj, im Kvarner und bei Triest Böen weit über dem Mittelwind. Globale Modelle unterschätzen die Böen deutlich.','<b>Jugo (SO):</b> baut über den langen Fetch hohe See auf, besonders in Mittel- und Süddalmatien; oft mit Regen und schlechter Sicht.','Sommer: Maestral (NW) als tagesperiodischer Seewind; Gewitter mit Nevera-Böen.']},
+  greece: {label:'Griechische Gewässer', meta:3, src:['hnms','poseidon'], rank:['HNMS-Seewetterbericht (amtlich, auch NAVTEX)','POSEIDON (HCMR) hochaufgelöst','ECMWF IFS, ICON'],
+    notes:['<b>Meltemi</b> (Mai–Sept.): N–NW, oft 6–7 Bft; in Düsen zwischen den Kykladen (Kafireas-Straße, Mykonos–Tinos, Naxos–Paros) häufig 1–2 Bft stärker als modelliert.','<b>Fallböen</b> im Lee hoher Inseln (z. B. Südseiten von Andros, Amorgos, Kos).','Kurze, steile See schon bei 6 Bft.']},
+  turkey: {label:'Türkische Küste', meta:3, src:['mgm','hnms','poseidon'], rank:['MGM-Seewetterbericht (amtlich)','POSEIDON (für Dodekanes)','ECMWF IFS, ICON'],
+    notes:['Meltemi im Sommer, an Kaps und zwischen Inseln verstärkt.','Starke Fallböen in den Buchten unter hohen Bergen (z. B. Göcek, Kaş).']},
+  uk: {label:'Britische Inseln & Ärmelkanal', meta:1, src:['moShip','moInsh','mf'], rank:['Met Office Inshore Waters / Shipping Forecast','UK Met Office 2 km (in „UKMO“ enthalten)','Météo-France AROME (franz. Seite), ECMWF IFS'],
+    notes:['<b>Gezeitenstrom:</b> Wind gegen Strom (Portland, Alderney Race, Needles, Raz de Barfleur) erzeugt gefährliche See, die Wellenmodelle kaum abbilden.','Der Inshore Waters Forecast (bis 12 sm) ist für Küstentörns relevanter als der Shipping Forecast.','Fronten: Timing-Unterschiede zwischen Modellen zeigen, wie sicher der Durchzug ist.']},
+  biscay: {label:'Biskaya & Bretagne', meta:2, src:['mf','moShip','aemet'], rank:['Météo-France Bulletins','ECMWF IFS & ARPEGE (Timing der Tiefs)','ICON, GFS als Gegencheck'],
+    notes:['Hohe Atlantikdünung und rasch ziehende Tiefs; weichen die Modelle beim Timing > 6 h ab, ist die Lage unsicher.','Bretagne: starke Gezeitenströme (Raz de Sein, Chenal du Four) – Wind gegen Strom meiden.','Am Kontinentalschelf steilt die Dünung auf.']},
+  northsea: {label:'Nordsee', meta:1, src:['bsh','dwd','knmi','moShip'], rank:['DWD-Seewetterbericht & Warnungen (amtlich)','DWD ICON-D2 (2 km, in „ICON“ enthalten)','DMI- und KNMI-Harmonie (2 km) als Zweitmeinung','ECMWF IFS'],
+    notes:['Für Seegang ist DWD EWAM (5 km) küstennah genauer als globale Wellenmodelle.','Seegatten und Barren: Brandung und Wind gegen Strom – Modelle unterschätzen die Gefahr.','Der DWD weist in seinen Berichten gesondert auf höheren Seegang hin (Nordsee ab 3 m).']},
+  baltic: {label:'Ostsee', meta:1, src:['bsh','dwd','dmi','smhi'], rank:['DWD / DMI / SMHI – amtliche Berichte','ICON-D2, DMI-Harmonie, MET Nordic','ECMWF IFS'],
+    notes:['Kurze, steile See schon bei 5–6 Bft; kurze Wellenperioden.','Der DWD weist auf höheren Seegang in der Ostsee schon ab 1,5 m hin.','Bei kräftigen Ost-/Nordostlagen Wasserstand (Sturmflut) beachten – BSH.']},
+  scandinavia: {label:'Skandinavien', meta:1, src:['yr','smhi','dmi'], rank:['Nationale Berichte (MET Norway, SMHI, DMI)','MET Nordic (1 km)','DMI-Harmonie, ICON, ECMWF'],
+    notes:['Skagerrak: Düseneffekt zwischen Norwegen und Jütland, schnell aufbauende See.','Fjorde und Schären: Kanalisierung und Fallwinde, lokal stark abweichend vom Modell.']},
+  caribbean: {label:'Karibik & Westatlantik', meta:4, src:['nhc','nwsHs','opc'], rank:['NHC (tropische Systeme) & NWS-Hochseeberichte','ECMWF IFS','GFS, ICON zum Vergleich'],
+    notes:['<b>Hurrikansaison 1. Juni – 30. Nov.:</b> NHC Tropical Weather Outlook täglich prüfen – die Modelle hier erfassen tropische Systeme nur grob.','<b>Squalls</b> unter Passat-Cumuli: kurzzeitig +10–20 kn und Winddrehung – in keinem Modell enthalten.','Zwischen den Inseln (z. B. Martinique–St. Lucia) Düseneffekte.']},
+  atlantic: {label:'Offener Atlantik', meta:2, src:['opc'], rank:['Amtlicher Hochseebericht (METAREA)','ECMWF IFS + Ensemble-Streuung','GFS, ICON, Météo-France'],
+    notes:['Auf offener See sind Modelle am zuverlässigsten; ECMWF IFS gilt im globalen Vergleich als treffsicherstes Modell.','Die Ensemble-Spanne (graues Band) zeigt, wie sicher die Vorhersage ist – wichtiger als ein einzelner Wert.']},
+  capeverde: {label:'Kapverden', meta:2, src:[], rank:['METAREA-II-Hochseebericht','ECMWF IFS','ICON, GFS'],
+    notes:['Düseneffekte zwischen den Inseln (z. B. Kanal São Vicente–Santo Antão) mit deutlich mehr Wind als modelliert.','Im Winter Harmattan-Staub: Sicht stark reduziert.']},
+  generic_med: {label:'Mittelmeer', meta:3, src:['windy'], rank:['Amtlicher Seewetterbericht des Küstenstaats','Hochaufgelöste Regionalmodelle (AROME, ICON-2I, ALADIN)','ECMWF IFS, ICON'], notes:['Im Mittelmeer bestimmen lokale Winde (Mistral, Bora, Meltemi, Levante, Scirocco) und Thermik das Bild; Regionalmodelle sind dort klar im Vorteil.','Gewitter mit plötzlichen Sturmböen v. a. im Spätsommer und Herbst.']},
+  generic: {label:'Allgemein', meta:0, src:['windy'], rank:['Amtlicher Seewetterbericht des Küstenstaats','ECMWF IFS','übrige Modelle als Gegencheck'],
+    notes:['Auf offener See sind die Modelle am zuverlässigsten, in Küstennähe, an Kaps und in Meerengen am unzuverlässigsten.']}
+};
+
+/* ============================================================
+   Reviere mit Teilgebieten
+   ============================================================ */
+const RAW_REGIONS = [
+ ['kanaren','Kanarische Inseln','Atlantische Inseln','canarias',[
+   ['Lanzarote Ost (Arrecife / Puerto Calero)',28.92,-13.55],['Bocayna-Straße (Lanzarote–Fuerteventura)',28.80,-13.80],['Fuerteventura Ost (Gran Tarajal)',28.20,-13.85],
+   ['Fuerteventura Süd (Punta de Jandía)',28.00,-14.45],['Kanal Fuerteventura–Gran Canaria',28.10,-14.75],['Gran Canaria NO (Las Palmas)',28.15,-15.35],
+   ['Gran Canaria Süd (Mogán / Maspalomas)',27.70,-15.65],['Kanal Gran Canaria–Teneriffa',28.20,-16.00],['Teneriffa Nord (Santa Cruz / Anaga)',28.62,-16.11],
+   ['Teneriffa Süd (Los Cristianos)',27.97,-16.78],['Kanal Teneriffa–La Gomera',28.10,-16.95],['La Gomera Süd (Valle Gran Rey)',28.00,-17.30],
+   ['La Palma Ost (Santa Cruz)',28.65,-17.70],['El Hierro (La Restinga)',27.60,-17.95]]],
+ ['madeira','Madeira & Porto Santo','Atlantische Inseln','madeira',[
+   ['Madeira Süd (Funchal)',32.60,-16.90],['Ponta de São Lourenço',32.75,-16.60],['Kanal Madeira–Porto Santo',32.90,-16.55],['Porto Santo',32.99,-16.35],
+   ['Madeira Nordküste',32.90,-17.00],['Madeira West (Ponta do Pargo)',32.80,-17.35]]],
+ ['azoren','Azoren','Atlantische Inseln','azores',[
+   ['Flores (Westgruppe)',39.45,-31.05],['Faial – Pico',38.50,-28.55],['Kanal São Jorge',38.60,-28.10],['Terceira',38.59,-27.15],['São Miguel',37.70,-25.55],['Santa Maria',36.90,-25.12]]],
+ ['kapverden','Kapverden','Atlantische Inseln','capeverde',[
+   ['Kanal São Vicente – Santo Antão',16.95,-25.15],['Sal',16.75,-23.05],['Boa Vista',16.10,-22.95],['Santiago (Praia)',14.85,-23.45],['Fogo – Brava',14.85,-24.60]]],
+ ['iberia','Portugal & Galicien','Atlantikküste Europa','iberia',[
+   ['Kap Finisterre',42.90,-9.50],['Rías Baixas',42.30,-8.95],['Porto / Leixões',41.20,-8.85],['Nazaré – Peniche',39.40,-9.50],['Lissabon / Cascais',38.62,-9.50],
+   ['Sines',37.90,-8.95],['Cabo de São Vicente',37.00,-9.05],['Algarve',36.95,-8.30]]],
+ ['biskaya','Biskaya & Südbretagne','Atlantikküste Europa','biscay',[
+   ['Bretagne Süd (Belle-Île)',47.42,-3.10],['Loire / Vendée',46.70,-2.40],['Charente (La Rochelle)',45.90,-1.50],['Aquitanien (Arcachon)',44.50,-1.60],
+   ['Biskaya offen',45.50,-5.00],['Kantabrische Küste',43.60,-4.00,'iberia'],['Galicien Nord (A Coruña)',43.65,-8.30,'iberia']]],
+ ['kanal','Ärmelkanal','Atlantikküste Europa','uk',[
+   ['Straße von Dover',51.00,1.50],['Ostkanal (Brighton)',50.55,-0.20],['Solent / Isle of Wight',50.78,-1.25],['Portland',50.40,-2.45],['Kanalinseln',49.40,-2.50],
+   ['Westkanal (Plymouth)',50.15,-4.20],['Baie de Seine',49.55,-0.50,'biscay'],['Bretagne Nord (Roscoff)',48.85,-4.00,'biscay'],['Ouessant / Ushant',48.50,-5.30,'biscay']]],
+ ['brit-west','Britische Inseln West','Atlantikküste Europa','uk',[
+   ['Scilly-Inseln',49.90,-6.40],['Südirland (Cork)',51.70,-8.20],['Irische See',53.50,-5.40],['Isle of Man',54.20,-4.95],['Firth of Clyde',55.60,-5.10],['Hebriden',56.60,-6.50]]],
+ ['gibraltar','Gibraltar & Alborán','Westliches Mittelmeer','gibraltar',[
+   ['Golf von Cádiz',36.60,-6.70,'iberia'],['Straße von Gibraltar (Tarifa)',35.98,-5.50],['Bucht von Gibraltar',36.10,-5.32],
+   ['Alborán West (Málaga)',36.55,-4.30,'spainmed'],['Isla de Alborán',35.95,-3.05,'spainmed'],['Alborán Ost (Cabo de Gata)',36.65,-2.10,'spainmed']]],
+ ['balearen','Balearen','Westliches Mittelmeer','spainmed',[
+   ['Ibiza West',38.95,1.15],['Formentera',38.65,1.45],['Kanal Ibiza–Mallorca',39.20,2.00],['Bucht von Palma',39.45,2.65],['Cabrera',39.10,2.95],
+   ['Mallorca Nord (Pollença)',39.90,3.24],['Mallorca Ost (Cala Ratjada)',39.70,3.55],['Kanal Mallorca–Menorca',39.85,3.70],['Menorca Nord',40.10,4.00],['Menorca Süd',39.80,4.10]]],
+ ['es-med','Spanische Mittelmeerküste','Westliches Mittelmeer','spainmed',[
+   ['Costa Brava (Golf von Rosas)',42.10,3.35],['Barcelona',41.30,2.30],['Ebro-Delta',40.65,1.05],['Valencia',39.40,-0.15],['Costa Blanca',38.40,-0.20],['Cartagena',37.50,-0.95],['Cabo de Gata',36.65,-2.10]]],
+ ['fr-med','Golfe du Lion, Côte d’Azur & Korsika','Westliches Mittelmeer','francemed',[
+   ['Golfe du Lion West',42.70,3.40],['Golfe du Lion Mitte',43.00,4.20],['Marseille',43.20,5.30],['Hyères',42.95,6.30],['Côte d’Azur',43.40,7.10],
+   ['Cap Corse',43.05,9.40],['Korsika West (Ajaccio)',41.85,8.55],['Korsika Ost',42.20,9.70],['Straße von Bonifacio',41.33,9.20]]],
+ ['tyrrhen','Sardinien, Ligurien & Tyrrhenisches Meer','Westliches Mittelmeer','italy',[
+   ['Ligurisches Meer',43.90,8.80],['Toskanischer Archipel (Elba)',42.70,10.30],['Sardinien NO (La Maddalena)',41.25,9.55],['Sardinien Ost',40.50,9.90],['Sardinien Süd (Cagliari)',39.10,9.20],
+   ['Sardinien West',39.90,8.35],['Golf von Neapel',40.60,14.10],['Liparische Inseln',38.60,15.00],['Straße von Messina',38.20,15.60]]],
+ ['sizilien','Sizilien & Malta','Westliches Mittelmeer','italy',[
+   ['Sizilien Nord (Palermo)',38.20,13.40],['Ägadische Inseln',37.95,12.20],['Sizilien Süd',36.80,14.00],['Malta',35.90,14.55],['Sizilien Ost (Catania)',37.40,15.25]]],
+ ['adria','Adria','Östliches Mittelmeer','adriatic',[
+   ['Golf von Triest',45.60,13.60],['Istrien West',45.10,13.50],['Kvarner',44.95,14.30],['Velebit-Kanal',44.70,14.88],['Zadar / Kornaten',43.87,15.16],['Šibenik',43.70,15.80],
+   ['Split / Hvar',43.25,16.40],['Vis',43.00,16.10],['Korčula / Lastovo',42.85,16.80],['Dubrovnik',42.60,17.90],['Montenegro',42.30,18.60],['Ital. Adriaküste (Ancona)',43.70,13.60,'italy']]],
+ ['ionisch','Ionisches Meer','Östliches Mittelmeer','greece',[
+   ['Korfu Nord',39.75,19.95],['Paxos',39.20,20.25],['Lefkas – Meganisi',38.70,20.75],['Kefalonia – Ithaka',38.32,20.64],['Zakynthos',37.77,21.00],['Golf von Patras',38.30,21.55],['Peloponnes West',37.10,21.50]]],
+ ['aegaeis','Ägäis','Östliches Mittelmeer','greece',[
+   ['Saronischer Golf',37.80,23.38],['Argolischer Golf',37.40,22.90],['Kafireas-Straße',38.00,24.60],['Kykladen Nord (Mykonos – Tinos)',37.50,25.25],['Kykladen Süd (Naxos – Santorin)',36.80,25.40],
+   ['Sporaden',39.13,23.60],['Nordägäis (Chalkidiki)',40.00,23.80],['Dodekanes Nord (Leros – Kos)',37.05,27.10],['Rhodos',36.42,27.95],['Kreta Nord',35.55,25.00]]],
+ ['tuerkei','Türkische Küste','Östliches Mittelmeer','turkey',[
+   ['Ayvalık / Lesbos',39.20,26.50],['Çeşme / Chios',38.35,26.25],['Bodrum',36.95,27.40],['Marmaris',36.77,28.30],['Göcek / Fethiye',36.60,29.00],['Kaş',36.15,29.60],['Kemer / Antalya',36.60,30.60]]],
+ ['nordsee','Nordsee (Seegebiete wie im DWD-Seewetterbericht)','Nord- & Ostsee','northsea',[
+   ['Deutsche Bucht',54.30,7.50],['Südwestliche Nordsee',52.80,3.50],['Fischer',56.50,6.00],['Dogger',55.00,2.50],['Forties',57.60,1.00,'uk'],
+   ['Viking',60.00,2.50],['Utsira',59.40,4.00,'scandinavia'],['Skagerrak',57.90,9.50,'scandinavia']]],
+ ['de-nordsee','Deutsche Nordseeküste','Nord- & Ostsee','northsea',[
+   ['Niederländische Küste (Den Helder)',52.95,4.55],['Ostfriesische Inseln',53.80,7.20],['Jade / Weser',53.90,8.05],['Helgoland',54.20,7.90],['Elbmündung',53.95,8.50],
+   ['Nordfriesland (Sylt / Amrum)',54.60,8.05],['Dänische Nordseeküste',55.50,7.80]]],
+ ['ostsee','Ostsee (Seegebiete wie im DWD-Seewetterbericht)','Nord- & Ostsee','baltic',[
+   ['Kattegat',56.80,11.50,'scandinavia'],['Belte und Sund',55.40,11.00],['Westliche Ostsee',54.50,10.80],['Südliche Ostsee',54.75,13.80],['Südöstliche Ostsee',55.20,18.50],
+   ['Zentrale Ostsee',57.00,19.00],['Nördliche Ostsee',58.80,20.00],['Rigaischer Meerbusen',57.70,23.50],['Finnischer Meerbusen',59.80,25.00],['Ålandsee',60.10,19.40],['Bottensee',61.80,19.50]]],
+ ['w-ostsee','Westliche Ostsee (Detail)','Nord- & Ostsee','baltic',[
+   ['Flensburger Förde',54.82,9.85],['Kleiner Belt',55.25,9.85],['Großer Belt',55.40,10.95],['Dänische Südsee',54.90,10.20],['Kieler Bucht',54.55,10.40],['Fehmarnbelt',54.55,11.20],
+   ['Lübecker Bucht',54.05,10.95],['Mecklenburger Bucht',54.25,11.50],['Darßer Schwelle',54.55,12.40],['Rügen / Arkona',54.65,13.95],['Öresund',55.75,12.75],['Bornholm',55.10,14.50]]],
+ ['skagerrak','Skagerrak, Kattegat & Südnorwegen','Nord- & Ostsee','scandinavia',[
+   ['Skagerrak',57.90,9.50],['Skagen',57.75,10.70],['Kattegat',56.70,11.50],['Westschweden (Marstrand)',57.90,11.40],['Oslofjord',59.30,10.60],['Norwegen Südküste',58.00,7.80]]],
+ ['antillen','Kleine Antillen','Karibik & Atlantik','caribbean',[
+   ['Antigua',17.00,-61.85],['Guadeloupe',16.05,-61.90],['Dominica',15.40,-61.45],['Martinique',14.60,-61.20],['Kanal Martinique – St. Lucia',14.20,-61.10],
+   ['St. Lucia',13.95,-61.10],['St. Vincent & Grenadinen',12.90,-61.30],['Grenada',12.05,-61.80]]],
+ ['jungfern','Jungferninseln & Leeward Islands','Karibik & Atlantik','caribbean',[
+   ['Britische Jungferninseln',18.40,-64.60],['US-Jungferninseln',18.30,-64.90],['Anegada Passage',18.40,-63.80],['Sint Maarten',18.05,-63.10],['Puerto Rico Ost',18.25,-65.50]]],
+ ['passat','Atlantik-Passatroute (Kanaren – Karibik)','Karibik & Atlantik','atlantic',[
+   ['Kanaren – Kapverden',22.50,-20.00],['Passatroute Ost',18.00,-30.00],['Passatroute Mitte',16.00,-40.00],['Passatroute West',15.00,-50.00],['Anlauf Barbados',13.50,-58.00,'caribbean']]]
+];
+const REGIONS = RAW_REGIONS.map(r=>({id:r[0],name:r[1],group:r[2],tag:r[3],subs:r[4].map((s,i)=>({id:r[0]+'-'+i,name:s[0],lat:s[1],lon:s[2],tag:s[3]||r[3]}))}));
+
+/* Orte für die Beschreibung der Druckgebilde */
+const PLACES = [
+ ['den Azoren','der Azoren',38.5,-28],['Madeira','von Madeira',32.7,-17],['den Kanaren','der Kanaren',28.3,-15.8],['den Kapverden','der Kapverden',16,-24],
+ ['der Iberischen Halbinsel','der Iberischen Halbinsel',40,-4],['Portugal','von Portugal',39.5,-8.5],['der Biskaya','der Biskaya',45.5,-4.5],['Frankreich','von Frankreich',47,2.5],
+ ['den Britischen Inseln','der Britischen Inseln',54,-3],['Irland','von Irland',53.3,-8],['Island','von Island',65,-19],['der Nordsee','der Nordsee',56,3],
+ ['Skandinavien','von Skandinavien',62,15],['Südnorwegen','von Südnorwegen',59.5,8],['der Ostsee','der Ostsee',57,19],['dem Baltikum','des Baltikums',57,25],
+ ['Mitteleuropa','von Mitteleuropa',51,11],['den Alpen','der Alpen',46.5,10],['Osteuropa','von Osteuropa',50,28],['Westrussland','von Westrussland',57,38],
+ ['dem westlichen Mittelmeer','des westlichen Mittelmeers',39,5],['dem Golf von Genua','des Golfs von Genua',43.8,9],['dem Tyrrhenischen Meer','des Tyrrhenischen Meers',40,12],
+ ['der Adria','der Adria',43,15],['dem Balkan','des Balkans',43,21],['dem Ionischen Meer','des Ionischen Meers',38,19],['der Ägäis','der Ägäis',38.5,25],
+ ['der Türkei','der Türkei',39,33],['dem östlichen Mittelmeer','des östlichen Mittelmeers',34,30],['dem Schwarzen Meer','des Schwarzen Meers',43,34],
+ ['Algerien','von Algerien',31,3],['Libyen','von Libyen',28,17],['Marokko','von Marokko',32,-6],['der Westsahara','der Westsahara',24,-13],['Mauretanien','von Mauretanien',20,-11],
+ ['der Sahara','der Sahara',22,5],['Westafrika','von Westafrika',13,-5],['dem Nordatlantik','des Nordatlantiks',47,-30],['dem mittleren Atlantik','des mittleren Atlantiks',30,-40],
+ ['dem tropischen Atlantik','des tropischen Atlantiks',15,-40],['Grönland','von Grönland',68,-42],['Neufundland','von Neufundland',48,-55],['den Bermudas','der Bermudas',32.3,-64.8],
+ ['den Großen Antillen','der Großen Antillen',19,-72],['den Kleinen Antillen','der Kleinen Antillen',15,-61],['der Karibik','der Karibik',15,-75],['dem Golf von Mexiko','des Golfs von Mexiko',25,-90],
+ ['der US-Ostküste','der US-Ostküste',36,-76],['Südamerika','von Südamerika',7,-60]
+].map(p=>({at:'über '+p[0],gen:p[1],lat:p[2],lon:p[3]}));
+
+/* ============================================================
+   Hilfsfunktionen
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS = {
+  get(k,d){try{const v=localStorage.getItem('sw:'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v,rep){try{localStorage.setItem('sw:'+k,JSON.stringify(v,rep));return true}catch(e){return false}},
+  del(k){try{localStorage.removeItem('sw:'+k)}catch(e){}}
+};
+const S = Object.assign({days:4, step:3, unit:'kn', night:0, spar:0, hidden:{}}, LS.get('settings',{}));
+const DAYS = () => S.spar ? 2 : S.days; // v2.5: Datensparmodus = 48 h, ohne Ensemble und Strömung
+const saveS = () => LS.set('settings', S);
+const OPEN = new Set();
+
+const BFT_UP=[1,4,7,11,17,22,28,34,41,48,56,64];
+const bft = kn => { if(kn==null||isNaN(kn)) return null; for(let i=0;i<BFT_UP.length;i++) if(kn<BFT_UP[i]) return i; return 12; };
+const BFT_COL=['#16324a','#1b4a66','#1f6f8b','#2a9d8f','#4caf50','#c0ca33','#fbc02d','#fb8c00','#e53935','#c62828','#8e24aa','#6a1b9a','#4a148c'];
+const BFT_TXT=['#cfe3f3','#e0eef8','#fff','#fff','#fff','#1a1a1a','#1a1a1a','#1a1a1a','#fff','#fff','#fff','#fff','#fff'];
+const DOUG_DE=['spiegelglatt','ruhig','schwach bewegt','leicht bewegt','mäßig bewegt','grob','sehr grob','hoch','sehr hoch','außergewöhnlich schwer'];
+const douglas = h => h==null?null : h<=0?0 : h<0.1?1 : h<0.5?2 : h<1.25?3 : h<2.5?4 : h<4?5 : h<6?6 : h<9?7 : h<14?8 : 9;
+const waveCol = h => h==null?'transparent' : ['#16324a','#16324a','#1b4a66','#1f6f8b','#2a9d8f','#fbc02d','#fb8c00','#e53935','#c62828','#6a1b9a'][douglas(h)];
+const waveTxt = h => (h!=null && douglas(h)>=5 && douglas(h)<=6) ? '#1a1a1a' : '#fff';
+const DIRS=['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const dirName = d => d==null?'–':DIRS[Math.round(((d%360)+360)%360/22.5)%16];
+const DIR8_ADJ=['nördlich','nordöstlich','östlich','südöstlich','südlich','südwestlich','westlich','nordwestlich'];
+const DIR8_NOUN=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
+const DIR8_FLANK=['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'];
+const d8 = b => Math.round(((b%360)+360)%360/45)%8;
+const arrow = (d,from=true) => d==null?'':`<span class="ar" style="transform:rotate(${Math.round(from?d:d+180)}deg)">↓</span>`;
+const fmt1 = v => v==null?'–':(Math.round(v*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmt0 = v => v==null?'–':String(Math.round(v));
+function windU(kn, withUnit){
+  if(kn==null) return '–'; let s;
+  switch(S.unit){ case 'bft': s=String(bft(kn)); break; case 'ms': s=String(Math.round(kn*0.514444)); break; case 'kmh': s=String(Math.round(kn*1.852)); break; default: s=String(Math.round(kn)); }
+  return withUnit ? s+' '+unitLabel() : s;
+}
+const unitLabel = () => ({kn:'kn',bft:'Bft',ms:'m/s',kmh:'km/h'})[S.unit];
+const unitConvVal = kn => kn==null?null : S.unit==='ms'?kn*0.514444 : S.unit==='kmh'?kn*1.852 : kn;
+function toKn(unit){ unit=(unit||'').toLowerCase(); if(unit.includes('km')) return 1/1.852; if(unit.includes('m/s')) return 1.943844; if(unit.includes('mph')||unit.includes('mp/h')) return 0.868976; return 1; }
+function median(a){ const v=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y); if(!v.length) return null; const m=v.length>>1; return v.length%2?v[m]:(v[m-1]+v[m])/2; }
+function quant(sorted,q){ if(!sorted.length) return null; const p=(sorted.length-1)*q, lo=Math.floor(p), hi=Math.ceil(p); return sorted[lo]+(sorted[hi]-sorted[lo])*(p-lo); }
+function vecMean(dirs, w){ let u=0,v=0,n=0; dirs.forEach((d,i)=>{ if(d==null) return; const ww=(w&&w[i]!=null)?Math.max(w[i],0.5):1; u+=Math.sin(d*Math.PI/180)*ww; v+=Math.cos(d*Math.PI/180)*ww; n+=ww; }); if(!n) return {d:null,r:0}; const d=(Math.atan2(u,v)*180/Math.PI+360)%360; return {d, r:Math.hypot(u,v)/n}; }
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function tParts(t){ const y=+t.slice(0,4), mo=+t.slice(5,7), d=+t.slice(8,10), h=+t.slice(11,13); const wd=new Date(Date.UTC(y,mo-1,d)).getUTCDay(); return {y,mo,d,h,wd}; }
+const dayLabel = t => { const p=tParts(t); return `${WD[p.wd]} ${p.d}.${p.mo}.`; };
+const tLabel = t => `${dayLabel(t)} ${t.slice(11,16)}`;
+function fmtCoord(v,isLat){ const h=isLat?(v>=0?'N':'S'):(v>=0?'O':'W'); const a=Math.abs(v); const d=Math.floor(a); const m=(a-d)*60; return `${d}°${m.toFixed(1).replace('.',',').padStart(4,'0')}′${h}`; }
+function parseCoord(str,isLat){
+  if(!str) return null; let s=str.trim().toUpperCase().replace(/,/g,'.');
+  let neg = /^-/.test(s) || /[SW]/.test(s);
+  const nums = s.match(/\d+(\.\d+)?/g); if(!nums) return null;
+  let v = parseFloat(nums[0]) + (nums[1]?parseFloat(nums[1])/60:0) + (nums[2]?parseFloat(nums[2])/3600:0);
+  if(neg) v=-v; const lim=isLat?90:180; if(isNaN(v)||Math.abs(v)>lim) return null; return v;
+}
+function distKm(a,b,c,d){ const R=6371,r=Math.PI/180; const x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.hypot(x,y)*R; }
+function bearing(a,b,c,d){ const r=Math.PI/180; const x=(d-b)*Math.cos((a+c)/2*r), y=(c-a); return (Math.atan2(x,y)/r+360)%360; } // von (a,b) nach (c,d)
+const ALLSUBS = () => REGIONS.flatMap(r=>r.subs.map(s=>({...s,region:r})));
+function tagForPoint(lat,lon){
+  let best=null,bd=1e9; ALLSUBS().forEach(a=>{ const dd=distKm(lat,lon,a.lat,a.lon); if(dd<bd){bd=dd;best=a;} });
+  if(best && bd<220) return best.tag;
+  if(lat>30&&lat<46.5&&lon>-5.6&&lon<36.5) return 'generic_med';
+  if(lat>48.5&&lat<66&&lon>-12&&lon<32) return lon>9.5&&lat<60?'baltic':'northsea';
+  if(lat>5&&lat<35&&lon<-55&&lon>-90) return 'caribbean';
+  if(lon<-10&&lon>-75) return 'atlantic';
+  return 'generic';
+}
+function metaForPoint(lat,lon){
+  if(lat>30&&lat<47.5&&lon>-5.6&&lon<42) return 3;
+  if(lat>=48.45&&lon>-35&&lon<35) return 1;
+  if(lat>=7&&lat<48.45&&lon>=-35&&lon<=-5.6) return 2;
+  if(lat>=7&&lat<67&&lon<-35&&lon>-100) return 4;
+  return 0;
+}
+function extraModels(lat,lon){
+  const m=[];
+  if(lat>=49&&lat<=62&&lon>=-6&&lon<=16) m.push('knmi_seamless');
+  if(lat>=49&&lat<=64&&lon>=-6&&lon<=31) m.push('dmi_seamless');
+  if(lat>=53.5&&lat<=72&&lon>=0&&lon<=32) m.push('metno_seamless');
+  if(lat>=36&&lat<=47.5&&lon>=6.5&&lon<=19.5) m.push('italia_meteo_arpae_icon_2i');
+  if(lon<=-50&&lon>=-150&&lat>=10&&lat<=70) m.push('cmc_gem_seamless');
+  return m;
+}
+function waveModelList(lat,lon){
+  const m=['ecmwf_wam','meteofrance_wave'];
+  if(lat>=30&&lat<=66&&lon>=-12&&lon<=42) m.push('ewam'); // v2.4: GWAM nicht mehr abgerufen (in drei Prüfzeiträumen +0,5–0,7 m zu hoch, ging nicht in den Konsens ein)
+  m.push((lat<=52.5&&lat>=-15)?'ncep_gfswave016':'ncep_gfswave025');
+  return m;
+}
+const center = R => ({lat:R.subs.reduce((a,s)=>a+s.lat,0)/R.subs.length, lon:R.subs.reduce((a,s)=>a+s.lon,0)/R.subs.length});
+
+/* ============================================================
+   Abruf (ein Request pro Modell, alle Teilgebiete gemeinsam)
+   ============================================================ */
+async function getJSON(url, ms=30000){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
+  try{
+    const r=await fetch(url,{signal:c.signal});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(!r.ok || !j || j.error) throw new Error((j&&j.reason)||('HTTP '+r.status));
+    return j;
+  } finally { clearTimeout(t); }
+}
+const qs = o => Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+
+function synGridDef(R){
+  const c=center(R);
+  let la0=Math.max(-10,c.lat-16), la1=Math.min(78,c.lat+18), lo0=c.lon-30, lo1=c.lon+22;
+  const area=(la1-la0)*(lo1-lo0); const st=Math.max(3,Math.ceil(Math.sqrt(area/125)));
+  la0=Math.floor(la0/st)*st; lo0=Math.floor(lo0/st)*st;
+  const lats=[],lons=[]; for(let a=la0;a<=la1+1e-6;a+=st) lats.push(a); for(let o=lo0;o<=lo1+1e-6;o+=st) lons.push(o);
+  return {lats,lons,st};
+}
+
+async function fetchRegion(R){
+  const subs=R.subs, n=subs.length, days=DAYS();
+  const lat=subs.map(s=>s.lat.toFixed(3)).join(','), lon=subs.map(s=>s.lon.toFixed(3)).join(',');
+  const base={latitude:lat, longitude:lon, timezone:'auto', forecast_days:Math.min(days+1,8), cell_selection:'sea'};
+  const wGlob=Object.keys(WIND_MODELS).filter(k=>WIND_MODELS[k].global);
+  const wExtra=new Map(); subs.forEach((s,i)=>extraModels(s.lat,s.lon).forEach(m=>{ if(wGlob.includes(m)) return; if(!wExtra.has(m)) wExtra.set(m,[]); wExtra.get(m).push(i); }));
+  const vSet=new Set(); subs.forEach(s=>waveModelList(s.lat,s.lon).forEach(m=>vSet.add(m)));
+  const jobs=[];
+  wGlob.forEach(id=>jobs.push({k:'w',id,url:'https://api.open-meteo.com/v1/forecast?'+qs({...base,hourly:WIND_VARS,models:id,wind_speed_unit:'kn'})}));
+  // v2.2: Regionalmodelle nur fuer die Teilgebiete in ihrem Gebiet abfragen (sonst scheitert der ganze Abruf mit "No data")
+  wExtra.forEach((idx,id)=>{ const b={...base, latitude:idx.map(i=>subs[i].lat.toFixed(3)).join(','), longitude:idx.map(i=>subs[i].lon.toFixed(3)).join(',')};
+    jobs.push({k:'w',id,idx,url:'https://api.open-meteo.com/v1/forecast?'+qs({...b,hourly:WIND_VARS,models:id,wind_speed_unit:'kn'})}); });
+  vSet.forEach(id=>jobs.push({k:'v',id,url:'https://marine-api.open-meteo.com/v1/marine?'+qs({...base,hourly:WAVE_VARS,models:id})}));
+  if(!S.spar) jobs.push({k:'c',id:'meteofrance_currents',url:'https://marine-api.open-meteo.com/v1/marine?'+qs({...base,hourly:CUR_VARS,models:'meteofrance_currents'})});
+  if(!S.spar) jobs.push({k:'e',id:'ecmwf_ifs025_ensemble',url:'https://ensemble-api.open-meteo.com/v1/ensemble?'+qs({...base,hourly:'wind_speed_10m',models:'ecmwf_ifs025_ensemble',wind_speed_unit:'kn'})});
+  const G=synGridDef(R); const gl=[],go=[]; G.lats.forEach(a=>G.lons.forEach(o=>{gl.push(a);go.push(o);}));
+  jobs.push({k:'g',id:'ecmwf_ifs025',url:'https://api.open-meteo.com/v1/forecast?'+qs({latitude:gl.join(','),longitude:go.join(','),timezone:'GMT',forecast_days:Math.min(days+1,8),hourly:'pressure_msl,wind_speed_10m,wind_direction_10m',models:'ecmwf_ifs025',wind_speed_unit:'kn'})});
+  let done=0; const prog=$('#prog');
+  const res=await Promise.all(jobs.map(j=>getJSON(j.url).then(r=>({...j,ok:true,r})).catch(e=>({...j,ok:false,err:String(e.message||e)})).finally(()=>{done++; if(prog) prog.textContent=`${done} / ${jobs.length} Quellen geladen…`;})));
+  const list = r => Array.isArray(r) ? r : [r];
+  const out={region:R, fetched:Date.now(), subs:[], syn:null};
+  subs.forEach((s,k)=>{
+    const rs=res.filter(x=>x.k!=='g'&&(!x.idx||x.idx.includes(k))).map(x=>{ if(!x.ok) return x; const arr=list(x.r); const p=x.idx?x.idx.indexOf(k):k; const r=arr[p]||arr[0]; return {...x,r}; });
+    try{ out.subs.push(processSub(s,rs)); }catch(e){ out.subs.push({area:s,times:[],wind:{},wave:{},status:[{k:'w',id:'*',st:'err',msg:e.message}],err:true}); }
+  });
+  if(out.subs.every(d=>d.err||!d.times.length)) throw new Error('Keine Quelle erreichbar');
+  out.off = (out.subs.find(d=>!d.err)||{}).off||0;
+  const g=res.find(x=>x.k==='g');
+  if(g&&g.ok){ try{ out.syn=processSyn(G,list(g.r)); }catch(e){ out.synErr=String(e.message||e); } } else out.synErr=g?g.err:'';
+  return out;
+}
+
+function processSub(area,res){
+  const ok=res.filter(x=>x.ok&&x.r&&x.r.hourly);
+  if(!ok.length) throw new Error('Keine Quelle erreichbar');
+  const ref = ok.find(x=>x.k==='w'&&x.id==='ecmwf_ifs') || ok.find(x=>x.k==='w') || ok[0];
+  const off = ref.r.utc_offset_seconds||0;
+  const nowKey = new Date(Date.now()+off*1000).toISOString().slice(0,13)+':00';
+  const all = new Set(); ok.forEach(x=>(x.r.hourly.time||[]).forEach(t=>all.add(t)));
+  const times=[...all].filter(t=>t>=nowKey).sort().slice(0,DAYS()*24+1);
+  const D={area, times, tz:ref.r.timezone_abbreviation||ref.r.timezone||'', off, wind:{}, wave:{}, cur:null, ens:null, status:[]};
+  const align=(r,key,conv=1)=>{ const h=r.hourly||{}; const arr=h[key]; if(!arr) return times.map(()=>null); const idx=new Map(h.time.map((t,i)=>[t,i])); return times.map(t=>{const i=idx.get(t); const v=i==null?null:arr[i]; return (v==null||isNaN(v))?null:v*conv;}); };
+  const cnt=a=>a.reduce((n,v)=>n+(v!=null?1:0),0);
+  res.forEach(x=>{
+    if(!x.ok){ D.status.push({k:x.k,id:x.id,st:'err',msg:x.err}); return; }
+    if(!x.r||!x.r.hourly){ D.status.push({k:x.k,id:x.id,st:'nodata',msg:''}); return; }
+    const u=x.r.hourly_units||{};
+    if(x.k==='w'){
+      const m={ws:align(x.r,'wind_speed_10m',toKn(u.wind_speed_10m||'kn')), wd:align(x.r,'wind_direction_10m'), wg:align(x.r,'wind_gusts_10m',toKn(u.wind_gusts_10m||'kn')),
+               p:align(x.r,'pressure_msl'), pr:align(x.r,'precipitation'), vis:align(x.r,'visibility'), cape:align(x.r,'cape'), elev:x.r.elevation};
+      if(cnt(m.ws)<6){ D.status.push({k:'w',id:x.id,st:'nodata',msg:'keine Daten für diesen Punkt'}); return; }
+      for(const [oid,om] of Object.entries(D.wind)){
+        let s=0,n=0; m.ws.forEach((v,i)=>{ if(v!=null&&om.ws[i]!=null){s+=Math.abs(v-om.ws[i]);n++;} });
+        if(n>12 && s/n<0.05){ D.status.push({k:'w',id:x.id,st:'dup',msg:'identisch mit '+WIND_MODELS[oid].short+' (außerhalb des Modellgebiets)'}); return; }
+      }
+      D.wind[x.id]=m; D.status.push({k:'w',id:x.id,st:'ok',msg:(m.elev!=null&&m.elev>5)?`Gitterpunkt ${Math.round(m.elev)} m ü. NN – evtl. Landeinfluss`:''});
+    } else if(x.k==='v'){
+      const m={hs:align(x.r,'wave_height'), hd:align(x.r,'wave_direction'), tp:align(x.r,'wave_period'),
+               wwh:align(x.r,'wind_wave_height'), wwd:align(x.r,'wind_wave_direction'), wwp:align(x.r,'wind_wave_period'),
+               swh:align(x.r,'swell_wave_height'), swd:align(x.r,'swell_wave_direction'), swp:align(x.r,'swell_wave_period')};
+      if(cnt(m.hs)<4){ D.status.push({k:'v',id:x.id,st:'nodata',msg:'keine Daten (außerhalb des Modellgebiets oder zu nah an Land)'}); return; }
+      D.wave[x.id]=m; D.status.push({k:'v',id:x.id,st:'ok',msg:''});
+    } else if(x.k==='c'){
+      const m={v:align(x.r,'ocean_current_velocity',toKn(u.ocean_current_velocity||'km/h')), d:align(x.r,'ocean_current_direction'), sst:align(x.r,'sea_surface_temperature'), sl:align(x.r,'sea_level_height_msl')};
+      if(cnt(m.v)+cnt(m.sst)+cnt(m.sl)>0) D.cur=m;
+      D.status.push({k:'c',id:x.id,st:D.cur?'ok':'nodata',msg:''});
+    } else if(x.k==='e'){
+      const h=x.r.hourly; const keys=Object.keys(h).filter(k=>k.startsWith('wind_speed_10m'));
+      const mem=keys.map(k=>align(x.r,k,toKn(u.wind_speed_10m||'kn'))).filter(a=>cnt(a)>6);
+      if(mem.length>=5){
+        const p10=[],p90=[],pr6=[];
+        times.forEach((t,i)=>{ const v=mem.map(a=>a[i]).filter(z=>z!=null).sort((a,b)=>a-b);
+          if(v.length<5){p10.push(null);p90.push(null);pr6.push(null);return;}
+          p10.push(quant(v,.1));p90.push(quant(v,.9)); pr6.push(v.filter(z=>z>=22).length/v.length); });
+        D.ens={n:mem.length,p10,p90,pr6};
+      }
+      D.status.push({k:'e',id:x.id,st:D.ens?'ok':'nodata',msg:D.ens?`${mem.length} Läufe`:''});
+    }
+  });
+  return D;
+}
+
+/* ============================================================
+   Großwetterlage: Druckfeld, Isobaren, Hoch/Tief, Text
+   ============================================================ */
+function processSyn(G,arr){
+  const nLa=G.lats.length, nLo=G.lons.length;
+  if(arr.length<nLa*nLo) throw new Error('Gitter unvollständig');
+  const t=arr[0].hourly.time; const nowU=new Date().toISOString().slice(0,13)+':00';
+  let i0=t.findIndex(x=>x>=nowU); if(i0<0) i0=0;
+  const offs=[0,12,24,48,72,96,120,144].filter(h=>h<=DAYS()*24 && i0+h<t.length);
+  const snaps=offs.map(h=>{
+    const idx=i0+h; const p=[],ws=[],wd=[];
+    for(let i=0;i<nLa;i++){ const rp=[],rw=[],rd=[]; for(let j=0;j<nLo;j++){ const H=arr[i*nLo+j].hourly; rp.push(H.pressure_msl[idx]); rw.push(H.wind_speed_10m?H.wind_speed_10m[idx]:null); rd.push(H.wind_direction_10m?H.wind_direction_10m[idx]:null); } p.push(rp); ws.push(rw); wd.push(rd); }
+    return {h, tUtc:t[idx], p, ws, wd};
+  });
+  return {lats:G.lats, lons:G.lons, st:G.st, snaps};
+}
+function fineGrid(syn,snap,f=4){
+  const nLa=syn.lats.length, nLo=syn.lons.length, d=syn.st/f;
+  const NI=(nLa-1)*f+1, NJ=(nLo-1)*f+1; const v=[];
+  const P=snap.p;
+  // Lücken füllen
+  for(let i=0;i<nLa;i++) for(let j=0;j<nLo;j++) if(P[i][j]==null){ let s=0,c=0; [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const x=P[i+a]&&P[i+a][j+b]; if(x!=null){s+=x;c++;}}); P[i][j]=c?s/c:1013; }
+  const cr=(p0,p1,p2,p3,t)=>0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+  const g=(i,j)=>P[Math.max(0,Math.min(nLa-1,i))][Math.max(0,Math.min(nLo-1,j))];
+  for(let I=0;I<NI;I++){ const row=[]; const fi=I/f, i=Math.min(Math.floor(fi),nLa-2), di=fi-i;
+    for(let J=0;J<NJ;J++){ const fj=J/f, j=Math.min(Math.floor(fj),nLo-2), dj=fj-j;
+      const r=[-1,0,1,2].map(a=>cr(g(i+a,j-1),g(i+a,j),g(i+a,j+1),g(i+a,j+2),dj));
+      row.push(cr(r[0],r[1],r[2],r[3],di)); }
+    v.push(row); }
+  return {lat0:syn.lats[0], lon0:syn.lons[0], d, NI, NJ, v};
+}
+function interpF(F,lat,lon){ const fi=(lat-F.lat0)/F.d, fj=(lon-F.lon0)/F.d; if(fi<0||fj<0||fi>F.NI-1||fj>F.NJ-1) return null;
+  const i=Math.min(Math.floor(fi),F.NI-2), j=Math.min(Math.floor(fj),F.NJ-2), di=fi-i, dj=fj-j, v=F.v;
+  return v[i][j]*(1-di)*(1-dj)+v[i][j+1]*(1-di)*dj+v[i+1][j]*di*(1-dj)+v[i+1][j+1]*di*dj; }
+function contours(F,level){
+  const segs=[]; const v=F.v; const P=(I,J)=>[F.lat0+I*F.d, F.lon0+J*F.d];
+  const ip=(I1,J1,I2,J2)=>{ const a=v[I1][J1], b=v[I2][J2]; const t=(level-a)/(b-a); const p1=P(I1,J1), p2=P(I2,J2); return [p1[0]+(p2[0]-p1[0])*t, p1[1]+(p2[1]-p1[1])*t]; };
+  for(let I=0;I<F.NI-1;I++) for(let J=0;J<F.NJ-1;J++){
+    const a=v[I][J]>level, b=v[I][J+1]>level, c=v[I+1][J+1]>level, d=v[I+1][J]>level;
+    const pts=[]; if(a!==b) pts.push(ip(I,J,I,J+1)); if(b!==c) pts.push(ip(I,J+1,I+1,J+1)); if(d!==c) pts.push(ip(I+1,J,I+1,J+1)); if(a!==d) pts.push(ip(I,J,I+1,J));
+    if(pts.length===2) segs.push(pts); else if(pts.length===4){ segs.push([pts[0],pts[1]]); segs.push([pts[2],pts[3]]); }
+  }
+  return segs;
+}
+function findCenters(F){
+  const v=F.v, out=[], R=4, R2=8;
+  for(let I=0;I<F.NI;I++) for(let J=0;J<F.NJ;J++){
+    const x=v[I][J]; let isMax=true,isMin=true;
+    for(let a=-R;a<=R&&(isMax||isMin);a++) for(let b=-R;b<=R;b++){ if(!a&&!b) continue; const y=v[I+a]&&v[I+a][J+b]; if(y==null) continue; if(y>x) isMax=false; if(y<x) isMin=false; }
+    if(!isMax&&!isMin) continue;
+    let s=0,c=0; for(let k=0;k<24;k++){ const ang=k/24*2*Math.PI; const ii=Math.round(I+R2*Math.sin(ang)), jj=Math.round(J+R2*Math.cos(ang)); if(v[ii]&&v[ii][jj]!=null){s+=v[ii][jj];c++;} }
+    const ring=c?s/c:x; const prom=isMax?x-ring:ring-x;
+    const edge = I<3||J<3||I>F.NI-4||J>F.NJ-4;
+    const corner=(I<3||I>F.NI-4)&&(J<3||J>F.NJ-4);
+    if(corner||prom<(edge?4:2)) continue;
+    if(isMax?x<(edge?1022:1016):x>(edge?1010:1013)) continue;
+    out.push({type:isMax?'H':'T', p:x, lat:F.lat0+I*F.d, lon:F.lon0+J*F.d, prom, edge});
+  }
+  out.sort((a,b)=>b.prom-a.prom);
+  const res=[]; out.forEach(c=>{ if(!res.some(r=>r.type===c.type&&distKm(r.lat,r.lon,c.lat,c.lon)<700)) res.push(c); });
+  return [...res.filter(c=>c.type==='H').slice(0,3),...res.filter(c=>c.type==='T').slice(0,3)];
+}
+function placePhrase(lat,lon){
+  let best=null,bd=1e9; PLACES.forEach(p=>{const d=distKm(lat,lon,p.lat,p.lon); if(d<bd){bd=d;best=p;}});
+  if(bd<380) return best.at;
+  return DIR8_ADJ[d8(bearing(best.lat,best.lon,lat,lon))]+' '+best.gen;
+}
+function sysName(c){
+  if(c.type==='H'){
+    if(c.lat>=28&&c.lat<=45&&c.lon>=-45&&c.lon<=-12) return 'Azorenhoch';
+    if(c.lat>=55&&c.lon>=0&&c.lon<=35) return 'Skandinavienhoch';
+    if(c.lat>=48&&c.lon>35) return 'Russlandhoch';
+    if(c.lat>=45&&c.lat<55&&c.lon>=-5&&c.lon<=25) return 'Mitteleuropahoch';
+    return 'Hoch';
+  } else {
+    if(c.lat>=58&&c.lon>=-35&&c.lon<=-5) return 'Islandtief';
+    if(c.lat>=40&&c.lat<=46&&c.lon>=6&&c.lon<=12) return 'Genuatief';
+    if(c.lat>=15&&c.lat<=32&&c.lon>=-15&&c.lon<=35) return 'Hitzetief';
+    if(c.lat>=30&&c.lat<=45&&c.lon>=-40&&c.lon<=-12&&c.p<1010) return 'Azorentief';
+    return 'Tief';
+  }
+}
+function geostrophic(F,lat,lon){
+  const h=1.0, pN=interpF(F,lat+h,lon), pS=interpF(F,lat-h,lon), pE=interpF(F,lat,lon+h), pW=interpF(F,lat,lon-h), pc=interpF(F,lat,lon);
+  if([pN,pS,pE,pW].some(x=>x==null)) return null;
+  const dy=2*h*111e3, dx=2*h*111e3*Math.cos(lat*Math.PI/180);
+  const dpdy=(pN-pS)*100/dy, dpdx=(pE-pW)*100/dx; const grad=Math.hypot(dpdx,dpdy)*1e5/100; // hPa/100 km
+  const f=2*7.292e-5*Math.sin(lat*Math.PI/180);
+  if(Math.abs(lat)<12) return {pc,grad,dir:null,vg:null};
+  const ue=-dpdy/(1.225*f), vn=dpdx/(1.225*f);
+  const vg=Math.hypot(ue,vn)*1.943844; let from=(Math.atan2(ue,vn)*180/Math.PI+180+360)%360;
+  const sfcFrom=(from-(lat>0?15:-15)+360)%360;
+  return {pc,grad,dir:sfcFrom,vg,sfc:Math.min(vg*0.7, 70)};
+}
+const strengthWord = kn => kn<8?'schwach':kn<15?'mäßig':kn<22?'frisch':kn<30?'kräftig':'stürmisch';
+const inR=(d,a,b)=> a<=b ? d>=a&&d<=b : d>=a||d<=b;
+function regime(tag,g,lat){
+  if(!g||g.dir==null) return null; const d=g.dir, k=g.sfc||0;
+  const w=strengthWord(k);
+  if(k<6) return {n:'Schwachwindlage', t:'Kaum Druckgefälle – lokale Effekte (Land-/Seewind, Thermik, Inseleffekte) bestimmen den Wind; Gewitter und Nebel sind wahrscheinlicher.'};
+  switch(tag){
+    case 'canarias': case 'madeira': case 'capeverde':
+      if(inR(d,340,100)) return {n:`Passatlage (${w})`, t:'Nordostpassat am Rand des Azorenhochs. Zwischen den Inseln und an den Inselspitzen deutlich stärker, im Lee der hohen Inseln schwächer und böig.'};
+      if(inR(d,100,190)) return {n:'Ost-/Südostlage', t:'Wind aus Afrika: oft heiße, staubige Luft (Calima) mit diesiger Sicht; Ankerplätze an Ost- und Südküsten werden exponiert.'};
+      return {n:'Tiefdruckeinfluss – Passat unterbrochen', t:'Wind aus Süd bis West („tiempo sur“): ungewohnte Windrichtung, Häfen und Ankerplätze auf der Süd- und Westseite werden unsicher; oft Regen und westliche Dünung.'};
+    case 'caribbean': case 'atlantic':
+      if(lat<32){ if(inR(d,20,135)) return {n:`Passatlage (${w})`, t:'Beständiger Ost- bis Nordostpassat am Südrand des Azoren-/Bermudahochs; Squalls unter Passatwolken bringen kurzzeitig deutlich mehr Wind.'};
+        return {n:'Passat gestört', t:'Ungewöhnliche Windrichtung – Hinweis auf eine Störung (Trog, tropisches System oder Kaltfrontausläufer). Amtliche Hinweise (NHC) prüfen.'}; }
+      break;
+    case 'adriatic':
+      if(inR(d,0,100)) return {n:`Bora-Lage (${w})`, t:'Kalte Luft fällt aus Nordost über das Küstengebirge – extrem böig, unter dem Velebit, im Kvarner und bei Triest Böen weit über dem Mittelwind. Wenig Seegang in Küstennähe, aber gefährliche Fallböen.'};
+      if(inR(d,100,200)) return {n:`Jugo-/Scirocco-Lage (${w})`, t:'Feuchtwarmer Südost über den langen Fetch der Adria: hohe See v. a. in Mittel- und Süddalmatien, oft Regen und schlechte Sicht.'};
+      if(inR(d,270,350)) return {n:'Maestral / Nordwestlage', t:'Nordwestwind, im Sommer tagesperiodischer Maestral; meist gutes Segelwetter.'};
+      break;
+    case 'greece': case 'turkey':
+      if(inR(d,320,40)) return {n:`Nordlage – Meltemi-Typ (${w})`, t:'Hoch über dem Balkan, tiefer Druck über der Türkei: Nordwind in der Ägäis, in Düsen zwischen den Inseln verstärkt, kurze steile See.'};
+      if(inR(d,140,230)) return {n:`Südlage – Scirocco/Ostria (${w})`, t:'Feuchtwarme Luft aus Süden, diesig, auf der Südseite der Inseln exponiert; oft vor einem durchziehenden Tief.'};
+      break;
+    case 'francemed': case 'spainmed': case 'italy': case 'generic_med':
+      if(inR(d,290,30)) return {n:`Mistral-/Tramontana-Lage (${w})`, t:'Kalte Luft strömt durch das Rhônetal und über die Pyrenäen aufs Meer – stark böig, rasch aufbauende kurze See, Wirkung oft bis zu den Balearen und Sardinien.'};
+      if(inR(d,45,135)&&(tag==='spainmed')) return {n:`Levante / Ostlage (${w})`, t:'Ostwind über langen Fetch – hohe See an den Ostküsten, oft feucht und bewölkt; im Herbst Gewitter- und Starkregenrisiko.'};
+      if(inR(d,110,200)) return {n:`Scirocco / Südostlage (${w})`, t:'Feuchtwarme Luft aus Afrika, diesig; die Süd- und Ostküsten werden exponiert.'};
+      if(inR(d,200,260)) return {n:`Libeccio / Südwestlage (${w})`, t:'Südwestwind mit langem Fetch – hohe See an den West- und Nordküsten (Korsika, Ligurien, Toskana).'};
+      break;
+    case 'gibraltar':
+      if(inR(d,45,135)) return {n:`Levante (${w})`, t:'Ostwind wird in der Straße stark beschleunigt; im Lee des Felsens Fallböen, oft feucht mit Wolkenfahne.'};
+      if(inR(d,225,315)) return {n:`Poniente (${w})`, t:'Westwind durch die Straße, meist trocken und klar; gegen den Gezeitenstrom kurze steile See.'};
+      break;
+    case 'iberia':
+      if(inR(d,330,40)) return {n:`Nordlage – Portugiesischer Norder (${w})`, t:'Hoch im Westen, Hitzetief über der Iberischen Halbinsel: kräftiger Nord entlang der Küste, nachmittags an Kaps verstärkt.'};
+      break;
+  }
+  if(inR(d,200,320)) return {n:`Westlage (${w})`, t:'Tiefdruckgebiete und ihre Fronten ziehen von Westen heran: wechselhaft, Winddrehungen und Böenwalzen beim Frontdurchgang.'};
+  if(inR(d,30,150)) return {n:`Ostlage (${w})`, t:'Hochdruck im Norden oder Osten: meist trocken, im Winter kalt; an Westküsten ablandig, an Ostküsten auflandig mit Seegang.'};
+  if(inR(d,320,30)) return {n:`Nordlage (${w})`, t:'Kühle Luft aus Norden, Schauer und Böen möglich; Südküsten im Lee, Nordküsten mit Seegang.'};
+  return {n:`Südlage (${w})`, t:'Warme Luft aus Süden, häufig vor einem herannahenden Tief – auf Winddrehung und Druckfall achten.'};
+}
+function analyseSyn(DATA){
+  const syn=DATA.syn; if(!syn||!syn.snaps.length) return null;
+  const R=DATA.region, c=center(R), tag=R.tag;
+  const off=DATA.off||0;
+  const loc = tU => { const d=new Date(Date.parse(tU+':00Z')+off*1000).toISOString().slice(0,16); return tLabel(d); };
+  const A=syn.snaps.map(s=>{ const F=fineGrid(syn,s); return {s,F,centers:findCenters(F),g:geostrophic(F,c.lat,c.lon)}; });
+  const a0=A[0]; const out={snaps:A, loc, text:[], regime:null};
+  const infl = cs => cs.map(x=>{ const d=distKm(c.lat,c.lon,x.lat,x.lon); return {...x,d,score:(Math.abs(x.p-1013)+3)/(d/1000+0.6)}; }).sort((a,b)=>b.score-a.score);
+  const C0=infl(a0.centers); const H=C0.find(x=>x.type==='H'), T=C0.find(x=>x.type==='T');
+  const desc = x => `ein ${sysName(x)} mit ${Math.round(x.p)} hPa ${x.edge?'(Kern am Kartenrand) ':''}${placePhrase(x.lat,x.lon)}`;
+  let s1='';
+  if(H&&T) s1=`Bestimmend sind ${desc(H)} und ${desc(T)}.`;
+  else if(H) s1=`Bestimmend ist ${desc(H)}; ein ausgeprägtes Tief liegt nicht in der Nähe.`;
+  else if(T) s1=`Bestimmend ist ${desc(T)}; ein kräftiges Hoch fehlt im Umfeld.`;
+  else s1='Im weiteren Umfeld liegen keine ausgeprägten Hoch- oder Tiefdruckgebiete – flache Druckverteilung.';
+  out.text.push(s1.replace(/^Bestimmend sind ein /,'Bestimmend sind ein ').replace(' ein Azorenhoch',' das Azorenhoch').replace(' ein Islandtief',' das Islandtief'));
+  // Lage des Reviers
+  const dom = (H&&T) ? (H.score>=T.score?H:T) : (H||T);
+  const g=a0.g;
+  if(dom){
+    const b=bearing(dom.lat,dom.lon,c.lat,c.lon); const dkm=distKm(dom.lat,dom.lon,c.lat,c.lon);
+    let s2 = dkm<350 ? `Das Revier liegt im Kernbereich des ${sysName(dom)}s` : `Das Revier liegt an der ${DIR8_FLANK[d8(b)]}flanke des ${sysName(dom)}s (rund ${Math.round(dkm/1.852/50)*50} sm entfernt)`;
+    if(g){ s2+=`; Luftdruck im Revier ${Math.round(g.pc)} hPa, Druckgradient ${g.grad<0.6?'schwach':g.grad<1.2?'mäßig':g.grad<2?'kräftig':'sehr kräftig'} (${fmt1(g.grad)} hPa/100 km)`;
+      if(g.dir!=null) s2+= g.sfc<4?' – kaum Gradientwind, lokale Winde überwiegen':` – daraus ergibt sich Bodenwind um ${Math.max(5,Math.round(g.sfc/5)*5)} kn aus ${dirName(g.dir)}`; }
+    out.text.push(s2+'.');
+  }
+  out.regime=regime(tag,g,c.lat);
+  // Entwicklung: Zentren über die Zeitschritte verfolgen
+  const track = x => { const tr=[{...x,h:0,snap:a0}]; let cur=x, hPrev=0;
+    for(const sn of A.slice(1)){ const maxD=Math.max(500,(sn.s.h-hPrev)*65);
+      const m=sn.centers.filter(y=>y.type===cur.type).map(y=>({...y,dd:distKm(cur.lat,cur.lon,y.lat,y.lon)})).filter(y=>y.dd<maxD).sort((a,b)=>a.dd-b.dd)[0];
+      if(!m) break; tr.push({...m,h:sn.s.h,snap:sn}); cur=m; hPrev=sn.s.h; }
+    return tr; };
+  const tracks=C0.slice(0,6).map(x=>({x,tr:track(x)}));
+  const later = A.find(x=>x.s.h===48) || A[A.length-1];
+  if(later && later!==a0){
+    const parts=[];
+    [H,T].filter(Boolean).forEach(x=>{
+      const tr=tracks.find(t=>t.x===x).tr; const nm='Das '+sysName(x);
+      const m=tr.filter(p=>p.h<=later.s.h).pop();
+      if(!m||m.h===0){ parts.push(`${nm} ${x.type==='H'?'baut sich ab':'füllt sich auf'} oder verlässt den Kartenausschnitt.`); return; }
+      const dd=distKm(x.lat,x.lon,m.lat,m.lon);
+      let t = dd<250?'bleibt nahezu ortsfest':`zieht bis ${loc(m.snap.s.tUtc)} nach ${DIR8_NOUN[d8(bearing(x.lat,x.lon,m.lat,m.lon))]} (${placePhrase(m.lat,m.lon)})`;
+      const dp=m.p-x.p;
+      if(x.type==='H') t+= dp>=3?` und verstärkt sich (${Math.round(x.p)} → ${Math.round(m.p)} hPa)`:dp<=-3?` und schwächt sich ab (${Math.round(x.p)} → ${Math.round(m.p)} hPa)`:'';
+      else t+= dp<=-3?` und vertieft sich (${Math.round(x.p)} → ${Math.round(m.p)} hPa)`:dp>=3?` und füllt sich auf (${Math.round(x.p)} → ${Math.round(m.p)} hPa)`:'';
+      parts.push(`${nm} ${t}.`);
+    });
+    // Tief in Annäherung an das Revier (bekannt oder neu)
+    const near=900; let said=false;
+    tracks.filter(t=>t.x.type==='T').forEach(t=>{ if(said) return; const d0=distKm(c.lat,c.lon,t.x.lat,t.x.lon); if(d0<near) return;
+      const hit=t.tr.find(p=>p.h>0&&distKm(c.lat,c.lon,p.lat,p.lon)<near);
+      if(hit){ parts.push(`Bis ${loc(hit.snap.s.tUtc)} erreicht ${t.x===T?'dieses':'ein'} Tief (${Math.round(hit.p)} hPa) das Umfeld des Reviers – Winddrehung, Druckfall und Frontdurchgang erwartet.`); said=true; } });
+    if(!said) A.slice(1).some(sn=>{ const nt=sn.centers.filter(y=>y.type==='T'&&distKm(c.lat,c.lon,y.lat,y.lon)<near && !tracks.some(t=>t.tr.some(p=>p.snap===sn&&p.lat===y.lat&&p.lon===y.lon)));
+      if(nt.length){ const y=nt[0]; parts.push(`Bis ${loc(sn.s.tUtc)} bildet sich bzw. nähert sich ein neues Tief (${Math.round(y.p)} hPa) ${placePhrase(y.lat,y.lon)} – mit Winddrehung, Druckfall und Frontdurchgang rechnen.`); return true; } return false; });
+    if(g&&later.g&&g.dir!=null&&later.g.dir!=null){
+      const dd=((later.g.dir-g.dir+540)%360)-180; const dv=later.g.sfc-g.sfc;
+      let s=`Bis ${loc(later.s.tUtc)}: Gradientwind ${dv>=5?'nimmt zu':dv<=-5?'lässt nach':'ändert sich wenig'} (≈ ${Math.round(later.g.sfc/5)*5} kn)`;
+      if(Math.abs(dd)>=45&&later.g.sfc>=6) s+=` und ${dd>0?'dreht nach rechts (rechtsdrehend)':'dreht nach links (rückdrehend)'} auf ${dirName(later.g.dir)}`;
+      parts.push(s+'.');
+      out.regLater = regime(tag,later.g,c.lat);
+    }
+    out.text.push(...parts);
+  }
+  return out;
+}
+
+/* ============================================================
+   Auswertung je Teilgebiet
+   ============================================================ */
+const SEE_ADD=0.8; // v2.4: kn – fester Aufschlag (drei Prüfzeiträume: Bojen maßen in allen Windklassen rund 1 kn mehr)
+function consensus(D){
+  const ids=Object.keys(D.wind).filter(id=>!S.hidden[id]); const use=ids.length?ids:Object.keys(D.wind);
+  const vIds=Object.keys(D.wave).filter(id=>!S.hidden['v_'+id]); let vuse=vIds.length?vIds:Object.keys(D.wave);
+  if(vuse.length>1) vuse=vuse.filter(id=>id!=='gwam'); // v2.2: GWAM in der Pruefwoche +0,7 m zu hoch
+  const n=D.times.length; const C={ws:[],wg:[],wd:[],spr:[],min:[],max:[],p:[],pr:[],vis:[],cape:[],hs:[],ids:use,vids:vuse};
+  for(let i=0;i<n;i++){
+    const ws=use.map(id=>D.wind[id].ws[i]), wd=use.map(id=>D.wind[id].wd[i]); const v=ws.filter(x=>x!=null);
+    C.ws.push(median(ws)); C.wg.push(median(use.map(id=>D.wind[id].wg[i]))); C.wd.push(vecMean(wd,ws).d);
+    C.min.push(v.length?Math.min(...v):null); C.max.push(v.length?Math.max(...v):null); C.spr.push(v.length>1?Math.max(...v)-Math.min(...v):null);
+    C.p.push(median(use.map(id=>D.wind[id].p[i]))); C.pr.push(median(use.map(id=>D.wind[id].pr[i])));
+    const vis=use.map(id=>D.wind[id].vis[i]).filter(x=>x!=null); C.vis.push(vis.length?median(vis):null);
+    C.cape.push(median(use.map(id=>D.wind[id].cape[i])));
+    const hs=vuse.map(id=>D.wave[id].hs[i]).filter(x=>x!=null); C.hs.push(hs.length?median(hs):null);
+  }
+  // v2.4: fester Aufschlag von 0,8 kn statt des Starkwindzuschlags von v2.3. In beiden Pruefwochen und im Winter
+  // massen die Bojen in allen Windklassen rund 1 kn mehr; MAE 2,90->2,82 / 2,41->2,32 / 2,64->2,57 kn.
+  C.wsRaw=C.ws.slice(); C.add=C.ws.map(c=>c==null?0:SEE_ADD);
+  C.ws=C.ws.map((c,i)=>c==null?null:c+C.add[i]);
+  // v2.2: Unsicherheitsband = Ensemble 10-90 % vereint mit Modellspanne, um 20 % erweitert (Pruefwoche: 79 % Abdeckung an See/Kueste)
+  // v2.3: Band um den unkorrigierten Konsens gebildet und dann um den Zuschlag verschoben
+  C.blo=[]; C.bhi=[];
+  for(let i=0;i<n;i++){ const c=C.wsRaw[i]; if(c==null){C.blo.push(null);C.bhi.push(null);continue;}
+    const e0=D.ens?D.ens.p10[i]:null, e1=D.ens?D.ens.p90[i]:null;
+    const lo=Math.min(...[e0,C.min[i],c].filter(x=>x!=null)), hi=Math.max(...[e1,C.max[i],c].filter(x=>x!=null));
+    C.blo.push(Math.max(0,c-(c-lo)*1.2)+C.add[i]); C.bhi.push(c+(hi-c)*1.2+C.add[i]); }
+  C.swSrc=['ecmwf_wam','meteofrance_wave','ewam','gwam','ncep_gfswave016','ncep_gfswave025'].find(id=>D.wave[id]&&D.wave[id].swh.some(x=>x!=null));
+  return C;
+}
+/* v2.2: Sicherheit aus der mittleren Breite des Unsicherheitsbands (Prüfwoche: MAE hoch 3,1 / mittel 4,2 / gering 5,6 kn statt 3,6 / 4,3 / 4,8) */
+function confidenceBand(blo, bhi){
+  const w=blo.map((l,i)=>(l==null||bhi[i]==null)?null:bhi[i]-l).filter(x=>x!=null); if(!w.length) return null;
+  const m=w.reduce((a,b)=>a+b,0)/w.length; return m<8?'hoch':m<13?'mittel':'gering';
+}
+function confidence(spr, ws){
+  const s=spr.filter(x=>x!=null), w=ws.filter(x=>x!=null); if(!s.length) return null;
+  const ms=s.reduce((a,b)=>a+b,0)/s.length, mw=w.reduce((a,b)=>a+b,0)/w.length; const r=ms/Math.max(10,mw);
+  return r<0.35?'hoch':r<0.6?'mittel':'gering';
+}
+const PERIODS=[[0,12,'Nächste 12 h','0–12 h','sofort'],[12,24,'12–24 h','12–24 h','in 12–24 h'],[24,48,'24–48 h','24–48 h','in 24–48 h'],[48,72,'48–72 h','48–72 h','in 48–72 h'],[72,120,'Tag 4–5','Tag 4–5','an Tag 4–5'],[120,168,'Tag 6–7','Tag 6–7','an Tag 6–7']];
+function summarize(D,C){
+  const n=D.times.length; const P=[];
+  PERIODS.forEach(([a,b,lab,sh,when],q)=>{
+    if(a>=n-1) return; b=Math.min(b,n); const sl=arr=>arr.slice(a,b);
+    const ws=sl(C.ws).filter(x=>x!=null); if(!ws.length) return;
+    const wmin=Math.min(...ws), wmax=Math.max(...ws); const dm=vecMean(sl(C.wd), sl(C.ws));
+    const third=Math.max(1,Math.floor(ws.length/3)); const f=ws.slice(0,third).reduce((x,y)=>x+y,0)/third, l=ws.slice(-third).reduce((x,y)=>x+y,0)/third;
+    const trend = l-f>=5?'zunehmend':f-l>=5?'abnehmend':'';
+    const gs=sl(C.wg).filter(x=>x!=null); const gm=gs.length?Math.max(...gs):-1;
+    let gAll=-1,gWho=''; C.ids.forEach(id=>sl(D.wind[id].wg).forEach(g=>{ if(g!=null&&g>gAll){gAll=g;gWho=WIND_MODELS[id].short;} }));
+    const conf=C.blo?confidenceBand(sl(C.blo), sl(C.bhi)):confidence(sl(C.spr), sl(C.ws)); const hs=sl(C.hs).filter(x=>x!=null);
+    let sw=null; if(C.swSrc){ const m=D.wave[C.swSrc]; const h=sl(m.swh).filter(x=>x!=null); if(h.length) sw={h:h.reduce((x,y)=>x+y,0)/h.length, d:vecMean(sl(m.swd),sl(m.swh)).d, p:median(sl(m.swp))}; }
+    const hz=[];
+    if(gm>=41||wmax>=34) hz.push(['r','Sturm (Bft 8+) möglich']); else if(wmax>=22){ hz.push(['r','Starkwind (Bft 6+)']); if(wmax>=29) hz.push(['y','Sturm (Bft 8) nicht ausgeschlossen']); /* v2.3: ab 29 kn inkl. Zuschlag (= 28 kn Modellkonsens); Pruefwochen: Bft-8-Stunden an Bojen 71 -> 84 % erkannt */ } else { if(wmax>=20) hz.push(['y','Starkwind (Bft 6) nicht ausgeschlossen']); /* v2.4: Bojen-Stunden mit Bft 6 erkannt 60–72 % -> 75–87 % */ if(gm>=28) hz.push(['y','Böen Bft 7+']); }
+    const cp=sl(C.cape).filter(x=>x!=null); if(cp.length&&Math.max(...cp)>=800) hz.push(['y','Gewitterrisiko']);
+    const vis=sl(C.vis).filter(x=>x!=null); if(vis.length&&Math.min(...vis)<1000) hz.push(['y','Nebel / Sicht < 1 km']);
+    if(hs.length&&Math.max(...hs)>=2.5) hz.push(['y','grobe See ≥ 2,5 m']);
+    let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',`rascher Druckfall (${fmt1(-pf)} hPa/3 h)`]);
+    const bh=C.bhi?sl(C.bhi).filter(x=>x!=null):[]; const bhiMax=bh.length?Math.max(...bh):null; // v2.4: Obergrenze des Bands für „in Spitzen“
+    let e6=null; if(D.ens){ const pr=sl(D.ens.pr6).filter(x=>x!=null); if(pr.length) e6=Math.max(...pr); }
+    P.push({q,lab,sh,when,a,b,wmin,wmax,dm,trend,gm,gAll,gWho,conf,hs,sw,hz,e6,bhiMax,t0:D.times[a],t1:D.times[b-1]});
+  });
+  return P;
+}
+/* v2.3: Küstenfaktor aus beiden Prüfwochen (14.–24.11. und 26.11.–07.12.2026) – gemessener Wind an der Küstenstation ÷ vorhergesagter Seewind
+   (Konsens, 0–48 h, Vorhersage ≥ 8 kn). Aufgenommen nur, wo ein Faktor aus der einen Woche den Fehler in der anderen um ≥ 0,3 kn senkte.
+   sek = Faktor je Windrichtung (≥ 15 Prozentpunkte Abweichung, ≥ 30 Stunden); r = Spanne, wo die Wochen auch nach Richtung um > 15 Punkte abwichen.
+   Die Vorhersage selbst bleibt unverändert. */
+const KUESTE_MEDIAN=0.67;
+const KUESTE={"Antigua": {"ort": "Flughafen Antigua", "km": 16, "f": 0.75}, "Britische Jungferninseln": {"ort": "Flughafen Beef Island", "km": 8, "f": 0.66}, "Bucht von Palma": {"ort": "Flughafen Palma", "km": 14, "f": 0.62}, "Côte d’Azur": {"ort": "Flughafen Nizza", "km": 30, "f": 0.57, "r": [0.56, 0.86]}, "Dodekanes Nord (Leros – Kos)": {"ort": "Flughafen Kos", "km": 28, "f": 0.66, "sek": {"SW": 0.4}}, "Fehmarnbelt": {"ort": "DWD-Station Fehmarn", "km": 9, "f": 0.8, "sek": {"SW": 0.55, "S": 0.62, "W": 1.03, "NW": 0.98, "N": 1.1, "NO": 1.19}}, "Fuerteventura Ost (Gran Tarajal)": {"ort": "Flughafen Fuerteventura", "km": 27, "f": 0.7}, "Helgoland": {"ort": "DWD-Station Helgoland", "km": 3, "f": 0.8}, "Hyères": {"ort": "Flughafen Hyères", "km": 20, "f": 0.43, "sek": {"SW": 0.25}}, "Kieler Bucht": {"ort": "Flugplatz Kiel-Holtenau", "km": 25, "f": 0.5}, "Korsika West (Ajaccio)": {"ort": "Flughafen Ajaccio", "km": 23, "f": 0.41, "sek": {"NW": 0.25}, "r": [0.4, 0.55]}, "Kykladen Nord (Mykonos – Tinos)": {"ort": "Flughafen Mykonos", "km": 11, "f": 0.74}, "La Palma Ost (Santa Cruz)": {"ort": "Flughafen La Palma", "km": 6, "f": 0.67}, "Lanzarote Ost (Arrecife / Puerto Calero)": {"ort": "Flughafen Lanzarote", "km": 6, "f": 0.74}, "Marseille": {"ort": "Flughafen Marseille", "km": 27, "f": 0.57, "r": [0.55, 0.65]}, "Menorca Süd": {"ort": "Flughafen Menorca", "km": 12, "f": 0.67, "sek": {"NW": 0.44}}, "Ostfriesische Inseln": {"ort": "DWD-Station Norderney", "km": 10, "f": 0.58, "sek": {"NW": 0.75, "NO": 0.89}}, "Rügen / Arkona": {"ort": "DWD-Station Kap Arkona", "km": 33, "f": 0.7, "sek": {"N": 0.48}}, "Sint Maarten": {"ort": "Flughafen Sint Maarten", "km": 1, "f": 0.67, "sek": {"SO": 0.82}}, "St. Lucia": {"ort": "Flughafen Hewanorra (Südspitze)", "km": 28, "f": 1.42}, "US-Jungferninseln": {"ort": "Flughafen St. Thomas", "km": 9, "f": 0.67, "sek": {"SO": 0.89}}};
+const SEK8=['N','NO','O','SO','S','SW','W','NW'];
+const DUESE={"Teneriffa Süd (Los Cristianos)":{ort:"Flughafen Teneriffa Süd",km:23,lage:"an der Südostspitze",add:[2,4]}}; // v2.4: Flughafen maß 2,8–4,5 kn mehr als vorhergesagt
+function kuesteZeile(name,p){ const d=DUESE[name]; if(d&&p&&p.wmax>=5){ return `An der Düse ${d.lage} eher ${Math.round(p.wmin+d.add[0])}–${Math.round(p.wmax+d.add[1])} kn (${p.sh}). Prüfzeiträume 11/2026–12/2026: ${d.ort} (${d.km} km) maß im Mittel ${d.add[0]}–${d.add[1]} kn mehr als vorhergesagt.`; }
+  const k=KUESTE[name]; if(!k||!p||p.wmax<8) return ''; // v2.3: Faktoren gelten erst ab 8 kn (bei Schwachwind bestimmen Seewind und Thermik die Küste)
+  let f=k.f, sk='', r=null; if(k.sek&&p.dm&&p.dm.r>=0.45){ const s=SEK8[Math.round((((p.dm.d%360)+360)%360)/45)%8]; if(k.sek[s]!=null){ f=k.sek[s]; sk=` bei ${s}-Wind`; } }
+  if(!sk&&k.r) r=k.r;
+  const lo=Math.round(p.wmin*(r?r[0]:f)), hi=Math.round(p.wmax*(r?r[1]:f));
+  const was = f<1 ? `In geschützten Häfen und Buchten eher ${lo}–${hi} kn` : `An exponierten Küstenstellen eher ${lo}–${hi} kn`;
+  const anteil = r ? `je nach Wetterlage ${Math.round(r[0]*100)}–${Math.round(r[1]*100)} %` : `im Mittel ${Math.round(f*100)} %`;
+  return `${was} (${p.sh}). Prüfwochen 11–12/2026: ${k.ort} (${k.km} km) maß${sk} ${anteil} des vorhergesagten Seewinds.`; }
+function windText(p,short){
+  const b0=bft(p.wmin), b1=bft(p.wmax); const dir = p.dm.r<0.45 ? 'umlaufend' : dirName(p.dm.d);
+  let s=`${dir} ${b0===b1?b0:b0+'–'+b1} Bft (${Math.round(p.wmin)}–${Math.round(p.wmax)} kn)`;
+  if(p.bhiMax!=null&&bft(p.bhiMax)>b1) s+=`, in Spitzen ${bft(p.bhiMax)} Bft`; // v2.4: Messung lag sonst in 8–11 % der Stunden über der Spanne
+  if(p.trend) s+=`, ${p.trend}`; if(p.gm>0) s+=`, Böen ${Math.round(p.gm)} kn`;
+  if(!short && p.gAll>p.gm+4) s+=` (${p.gWho} bis ${Math.round(p.gAll)} kn)`;
+  return s;
+}
+function seaText(p,short){
+  if(!p.hs.length) return ''; const h0=Math.min(...p.hs), h1=Math.max(...p.hs);
+  let s=`${short?'':'Seegang '}${fmt1(h0)}${Math.abs(h1-h0)>=0.15?'–'+fmt1(h1):''} m${short?'':' ('+DOUG_DE[douglas(h1)]+')'}`;
+  if(p.sw && p.sw.h>=0.3) s+=`, Dünung ${dirName(p.sw.d)} ${fmt1(p.sw.h)} m/${fmt0(p.sw.p)} s`;
+  return s;
+}
+
+/* ============================================================
+   Diagramm (SVG)
+   ============================================================ */
+function niceStep(r){ const e=Math.pow(10,Math.floor(Math.log10(r||1))); const f=r/e; return (f<1.5?1:f<3?2:f<7?5:10)*e; }
+function lineChart(host,cfg){
+  host.innerHTML=''; host.classList.add('chart');
+  const W=Math.max(300,Math.round(host.clientWidth||340)), H=cfg.h||200, Lp=36,Rp=8,Tp=10,Bp=26;
+  const n=cfg.times.length; if(n<2) return;
+  let vals=[]; cfg.series.forEach(s=>s.values.forEach(v=>v!=null&&vals.push(v))); if(cfg.band) cfg.band.hi.forEach(v=>v!=null&&vals.push(v));
+  if(!vals.length){ host.innerHTML='<p class="mut sm">Keine Daten.</p>'; return; }
+  let y0=cfg.yMin!=null?Math.min(cfg.yMin,...vals):Math.min(...vals), y1=Math.max(...vals);
+  if(cfg.yMinSpan && y1-y0<cfg.yMinSpan){ const m=(y0+y1)/2; y0=m-cfg.yMinSpan/2; y1=m+cfg.yMinSpan/2; if(cfg.yMin!=null&&y0<cfg.yMin){y1+=cfg.yMin-y0;y0=cfg.yMin;} }
+  const th=(cfg.thresholds||[]).filter(t=>t.v<=y1*1.25&&t.v>=y0); th.forEach(t=>{y1=Math.max(y1,t.v)});
+  const st=niceStep((y1-y0)/4||1); y0=Math.floor(y0/st)*st; y1=Math.ceil(y1/st)*st; if(y1===y0) y1=y0+st;
+  const X=i=>Lp+i*(W-Lp-Rp)/(n-1), Y=v=>Tp+(H-Tp-Bp)*(1-(v-y0)/(y1-y0));
+  let g='';
+  for(let v=y0;v<=y1+1e-9;v+=st) g+=`<line x1="${Lp}" x2="${W-Rp}" y1="${Y(v)}" y2="${Y(v)}" stroke="#22425f"/><text x="${Lp-5}" y="${Y(v)+4}" fill="#8ea6bd" font-size="10" text-anchor="end">${cfg.fmtY?cfg.fmtY(v):Math.round(v*10)/10}</text>`;
+  cfg.times.forEach((t,i)=>{ const h=tParts(t).h; if(h===0){ g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Tp}" y2="${H-Bp}" stroke="#3a6185"/>`; if(X(i)<W-40) g+=`<text x="${X(i)+3}" y="${H-8}" fill="#b8cadb" font-size="10">${dayLabel(t)}</text>`; } else if(h===12 && (W-Lp-Rp)/(n-1)*12>70) g+=`<text x="${X(i)}" y="${H-8}" fill="#5f7d98" font-size="9" text-anchor="middle">12</text>`; });
+  th.forEach(t=>{ g+=`<line x1="${Lp}" x2="${W-Rp}" y1="${Y(t.v)}" y2="${Y(t.v)}" stroke="${t.c}" stroke-dasharray="4 4" opacity=".8"/><text x="${W-Rp-2}" y="${Y(t.v)-3}" fill="${t.c}" font-size="9.5" text-anchor="end">${t.l}</text>`; });
+  if(cfg.band){ const pts=[]; cfg.band.hi.forEach((v,i)=>{ if(v!=null&&cfg.band.lo[i]!=null) pts.push(i); });
+    if(pts.length>1){ const up=pts.map((i,k)=>(k?'L':'M')+X(i).toFixed(1)+' '+Y(cfg.band.hi[i]).toFixed(1)).join(' '); const dn=pts.slice().reverse().map(i=>'L'+X(i).toFixed(1)+' '+Y(cfg.band.lo[i]).toFixed(1)).join(' '); g+=`<path d="${up} ${dn} Z" fill="${cfg.band.color}"/>`; } }
+  const path=vals=>{ let d='',gap=99; vals.forEach((v,i)=>{ if(v==null){gap++;return;} d+=(gap>3||!d?'M':'L')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' '; gap=0; }); return d; };
+  cfg.series.forEach(s=>{ const d=path(s.values); if(d) g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||1.6}" ${s.dash?`stroke-dasharray="${s.dash}"`:''} stroke-linejoin="round" stroke-linecap="round" opacity="${s.op||0.95}"/>`; });
+  g+=`<line class="vl" x1="0" x2="0" y1="${Tp}" y2="${H-Bp}" stroke="#fff" opacity="0"/>`;
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" preserveAspectRatio="none">${g}</svg><div class="tip"></div>`;
+  const svg=host.querySelector('svg'), tip=host.querySelector('.tip'), vl=svg.querySelector('.vl');
+  const move=e=>{ const r=svg.getBoundingClientRect(); const px=(e.touches?e.touches[0].clientX:e.clientX)-r.left; const sx=px*W/r.width;
+    let i=Math.round((sx-Lp)/(W-Lp-Rp)*(n-1)); i=Math.max(0,Math.min(n-1,i));
+    vl.setAttribute('x1',X(i)); vl.setAttribute('x2',X(i)); vl.setAttribute('opacity','.6');
+    let h=`<div><b>${tLabel(cfg.times[i])}</b></div>`;
+    cfg.series.forEach(s=>{ const v=s.values[i]; h+=`<div class="row"><i style="background:${s.color}"></i>${esc(s.label)}: <b>${v==null?'–':(cfg.fmtTip?cfg.fmtTip(v):fmt1(v))}</b></div>`; });
+    if(cfg.band&&cfg.band.hi[i]!=null) h+=`<div class="row mut">${esc(cfg.band.label)}: ${cfg.fmtTip(cfg.band.lo[i])}–${cfg.fmtTip(cfg.band.hi[i])}</div>`;
+    tip.innerHTML=h; tip.style.display='block'; const tw=tip.offsetWidth; let lx=px+12; if(lx+tw>r.width) lx=px-tw-12; tip.style.left=Math.max(0,lx)+'px'; };
+  const leave=()=>{ tip.style.display='none'; vl.setAttribute('opacity','0'); };
+  svg.addEventListener('pointermove',move); svg.addEventListener('pointerdown',move); svg.addEventListener('pointerleave',leave);
+  svg.addEventListener('touchmove',move,{passive:true}); svg.addEventListener('touchend',()=>setTimeout(leave,1800));
+}
+
+/* ============================================================
+   Darstellung
+   ============================================================ */
+let DATA=null, REGION=null, OFFLINE=false, SYN=null, SNAPI=0, SYNMAP=null;
+
+function cols(times){ const st=+S.step; const out=[]; times.forEach((t,i)=>{ if(tParts(t).h%st===0) out.push(i); }); return out; }
+function windCell(kn,dir,gust,hs,attr){
+  if(kn==null) return `<td${attr||''}>–</td>`; const b=bft(kn);
+  return `<td${attr||''} style="background:${BFT_COL[b]};color:${BFT_TXT[b]}">${arrow(dir)}<b>${windU(kn)}</b>${gust!=null?`<em>${windU(gust)}</em>`:''}${hs!=null?`<em class="hs">${fmt1(hs)} m</em>`:''}</td>`;
+}
+function headRows(times,ci,label,tz){
+  let r1=`<tr><th class="lab">${label}</th>`, r2=`<tr><th class="lab">${esc(tz||'')}</th>`; let last='';
+  ci.forEach(i=>{ const t=times[i]; const dl=t.slice(0,10); if(dl!==last){ const span=ci.filter(j=>times[j].slice(0,10)===dl).length; r1+=`<th class="day" colspan="${span}">${dayLabel(t)}</th>`; last=dl; } });
+  last=''; ci.forEach(i=>{ const t=times[i]; const dl=t.slice(0,10); r2+=`<th class="${dl!==last?'day':''}">${t.slice(11,13)}</th>`; last=dl; });
+  return `<thead>${r1}</tr>${r2}</tr></thead>`;
+}
+const dayCls=(times,ci,k)=> (k===0||times[ci[k]].slice(0,10)!==times[ci[k-1]].slice(0,10))?' class="dl"':'';
+const CONF_RANK={hoch:0,mittel:1,gering:2};
+
+function render(){
+  if(!DATA) return; const R=DATA.region; REGION=R;
+  const subs=DATA.subs.filter(d=>!d.err&&d.times.length);
+  const AN=subs.map(D=>{ const C=consensus(D); return {D,C,P:summarize(D,C)}; });
+  const T=TAGS[R.tag]||TAGS.generic; const c=center(R); const meta=T.meta||metaForPoint(c.lat,c.lon);
+  $('#hTitle').textContent=R.name;
+  $('#hSub').textContent=`Stand ${new Date(DATA.fetched).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${R.subs.length>1?R.subs.length+' Teilgebiete':fmtCoord(c.lat,true)+' '+fmtCoord(c.lon,false)}`;
+  let h='';
+  { const fw={}; DATA.subs.forEach(s=>(s.status||[]).forEach(x=>{ if(x.k==='w'&&x.st==='err') fw[x.id]=x.msg||''; }));
+    const ids=Object.keys(fw); if(ids.length&&!OFFLINE) h+=`<div class="banner">⚠︎ Unvollständig: ${ids.length} Windmodell${ids.length>1?'e':''} nicht abgerufen (${ids.map(i=>esc((WIND_MODELS[i]||{}).short||i)).join(', ')}${fw[ids[0]]?': '+esc(fw[ids[0]].slice(0,90)):''}). Der Konsens beruht auf den übrigen Modellen.</div>`; } // v2.4
+  if(OFFLINE) h+=`<div class="banner">⚠︎ Offline – gezeigt wird der gespeicherte Bericht von ${new Date(DATA.fetched).toLocaleString('de-DE')}. Werte können veraltet sein.</div>`;
+  const age=(Date.now()-DATA.fetched)/36e5; if(!OFFLINE&&age>6) h+=`<div class="banner">Bericht ist ${Math.round(age)} h alt – bitte aktualisieren.</div>`;
+
+  /* --- Warnungen (aggregiert) --- */
+  const hzMap=new Map();
+  AN.forEach(a=>a.P.slice(0,3).forEach(p=>p.hz.forEach(z=>{ const key=z[1].replace(/\s*\(.*\)$/,''); if(!hzMap.has(key)) hzMap.set(key,{lvl:z[0],subs:new Set(),when:p.when,q:p.q}); else if(p.q<hzMap.get(key).q){ hzMap.get(key).when=p.when; hzMap.get(key).q=p.q; } const e=hzMap.get(key); e.subs.add(a.D.area.name); if(z[0]==='r') e.lvl='r'; })));
+  if(hzMap.size){ const red=[...hzMap.values()].some(e=>e.lvl==='r');
+    h+=`<div class="warnbox ${red?'':'y'}"><b>${red?'Achtung':'Hinweis'} (nächste 48 h, aus Modelldaten)</b>`;
+    hzMap.forEach((e,k)=>{ const l=[...e.subs]; h+=`<div class="w">${e.lvl==='r'?'🔴':'🟡'} <b style="display:inline">${esc(k)}</b> <span class="sm mut">– ${esc(e.when)} · ${l.length===subs.length&&l.length>1?'im ganzen Revier':esc(l.join(', '))}</span></div>`; });
+    h+=`<div class="sm mut" style="margin-top:4px">Maßgeblich sind die amtlichen Warnungen – siehe „Offizielle Seewetterberichte“.</div></div>`; }
+
+  /* --- Großwetterlage --- */
+  SYN = analyseSyn(DATA);
+  h+=`<section class="card syn"><h2>🌍 Großwetterlage <span class="r">ECMWF-Bodendruck, automatisch ausgewertet</span></h2>`;
+  if(SYN){
+    if(SYN.regime) h+=`<div class="regime">${esc(SYN.regime.n)}</div>`;
+    h+=`<p class="lead">${SYN.text.slice(0,2).map(esc).join(' ')}</p>`;
+    if(SYN.regime) h+=`<p>${esc(SYN.regime.t)}</p>`;
+    if(SYN.text.length>2) h+=`<p><b>Entwicklung:</b> ${SYN.text.slice(2).map(esc).join(' ')}</p>`;
+    if(SYN.regLater && SYN.regime && SYN.regLater.n!==SYN.regime.n) h+=`<p class="sm">→ Übergang zu: <b>${esc(SYN.regLater.n)}</b></p>`;
+    if(SNAPI>=SYN.snaps.length) SNAPI=0;
+    h+=`<div class="legend" id="synT">${SYN.snaps.map((s,i)=>`<span class="chip ${i===SNAPI?'on':''}" data-i="${i}">${s.s.h?'+'+s.s.h+' h':'Jetzt'} · ${esc(SYN.loc(s.s.tUtc).replace(/^\S+ /,''))}</span>`).join('')}</div>`;
+    h+=`<div id="synMap"></div><div class="centers" id="synC"></div>`;
+    h+=`<p class="sm mut" style="margin:6px 0 0">Isobaren alle ${isoStep(SYN.snaps[SNAPI].F)} hPa · H = Hoch, T = Tief · Windfiedern: kurzer Strich 5 kn, langer 10 kn, Dreieck 50 kn; grau bis Bft 4, gelb Bft 5, orange Bft 6–7, rot ab Bft 8 · orange Punkte = Teilgebiete (antippen). Fronten zeigt die automatische Karte nicht – dafür die Analysekarten von Met Office oder DWD (unten verlinkt).</p>`;
+  } else h+=`<p class="mut">Druckfeld nicht verfügbar${DATA.synErr?' ('+esc(DATA.synErr)+')':''}.</p>`;
+  h+=`</section>`;
+
+  /* --- Revierüberblick --- */
+  if(AN.length){
+    h+=`<section class="card"><h2>🧭 Überblick ${esc(R.subs.length>1?'Revier':'Position')} <span class="r">Konsens aus bis zu ${Math.max(...AN.map(a=>a.C.ids.length))} Wind- & ${Math.max(...AN.map(a=>a.C.vids.length))} Wellenmodellen</span></h2>`;
+    const nP=Math.max(...AN.map(a=>a.P.length));
+    for(let q=0;q<nP;q++){
+      const ps=AN.map(a=>({a,p:a.P[q]})).filter(x=>x.p); if(!ps.length) continue; const p0=ps[0].p;
+      const wmin=Math.min(...ps.map(x=>x.p.wmin)), wmax=Math.max(...ps.map(x=>x.p.wmax));
+      const dm=vecMean(ps.map(x=>x.p.dm.d), ps.map(x=>(x.p.wmin+x.p.wmax)/2*x.p.dm.r));
+      const strong=ps.slice().sort((x,y)=>y.p.wmax-x.p.wmax)[0], weak=ps.slice().sort((x,y)=>x.p.wmax-y.p.wmax)[0];
+      const gMax=ps.slice().sort((x,y)=>y.p.gm-x.p.gm)[0];
+      const hsAll=ps.flatMap(x=>x.p.hs); const hsTop=ps.filter(x=>x.p.hs.length).sort((x,y)=>Math.max(...y.p.hs)-Math.max(...x.p.hs))[0];
+      const conf=ps.map(x=>x.p.conf).filter(Boolean).sort((x,y)=>CONF_RANK[y]-CONF_RANK[x])[0];
+      h+=`<div class="per"><div class="h">${p0.lab} <span class="mut">${tLabel(p0.t0)} – ${tLabel(p0.t1)}</span>${conf?`<span class="pill p-${conf}" style="margin-left:auto">Sicherheit ${conf}</span>`:''}</div>`;
+      h+=`<p>💨 ${ps.length>1?'Revierweit ':''}${dm.r<0.45?'unterschiedliche Richtungen':dirName(dm.d)} ${bft(wmin)===bft(wmax)?bft(wmin):bft(wmin)+'–'+bft(wmax)} Bft (${Math.round(wmin)}–${Math.round(wmax)} kn)${gMax.p.gm>0?`, Böen bis ${Math.round(gMax.p.gm)} kn`:''}</p>`;
+      if(ps.length>1) h+=`<p class="sm">Am stärksten: <b>${esc(strong.a.D.area.name)}</b> (bis ${Math.round(strong.p.wmax)} kn${gMax===strong?'':`; höchste Böen ${esc(gMax.a.D.area.name)}`}) · am schwächsten: ${esc(weak.a.D.area.name)} (bis ${Math.round(weak.p.wmax)} kn)</p>`;
+      if(hsAll.length) h+=`<p>🌊 Seegang ${fmt1(Math.min(...hsAll))}–${fmt1(Math.max(...hsAll))} m${ps.length>1&&hsTop?`, am höchsten ${esc(hsTop.a.D.area.name)}`:''}${p0.sw&&p0.sw.h>=0.3?` · Dünung ${dirName(p0.sw.d)} ${fmt1(p0.sw.h)} m/${fmt0(p0.sw.p)} s`:''}</p>`;
+      h+=`</div>`;
+    }
+    h+=`<div class="btnrow" style="margin-top:8px"><button class="btn s" id="bCopy">Bericht als Text kopieren</button></div><div class="sm mut" id="copyMsg"></div>`;
+    h+=`<p class="sm mut" style="margin:8px 0 0">„Sicherheit“ = Breite des Unsicherheitsbands aus Modellen und Ensemble (ungünstigstes Teilgebiet): unter 8 kn hoch, 8–13 kn mittel, darüber gering. Bei „gering“ unbedingt den amtlichen Bericht lesen und mit Reserve planen.</p></section>`;
+  }
+
+  /* --- Matrix aller Teilgebiete --- */
+  if(AN.length>1){
+    const times=AN[0].D.times; const st=Math.max(3,+S.step); const ci=[]; times.forEach((t,i)=>{ if(tParts(t).h%st===0) ci.push(i); });
+    h+=`<section class="card"><h2>🗺 Teilgebiete im Vergleich <span class="r">Konsens · ${unitLabel()} Mittel/Böen · Seegang m</span></h2>`;
+    h+=`<div class="tw"><table class="g">${headRows(times,ci,'Teilgebiet',AN[0].D.tz)}<tbody>`;
+    AN.forEach((a,k)=>{ const idx=new Map(a.D.times.map((t,i)=>[t,i]));
+      h+=`<tr><td class="lab lab2" title="${esc(a.D.area.name)}"><a href="#sub-${k}" data-go="${k}">${esc(a.D.area.name.replace(/\s*\(.*\)$/,''))}</a></td>${ci.map((i,kk)=>{ const j=idx.get(times[i]); return j==null?'<td>–</td>':windCell(a.C.ws[j],a.C.wd[j],a.C.wg[j],a.C.hs[j],dayCls(times,ci,kk)); }).join('')}</tr>`; });
+    h+=`</tbody></table></div><p class="sm mut" style="margin:6px 0 0">Antippen eines Namens springt zum Teilgebiet. Pfeil = Windrichtung, große Zahl = Mittelwind, kleine = Böen, unterlegt = Seegang.</p></section>`;
+  }
+
+  /* --- Teilgebiete --- */
+  h+=`<section class="card"><h2>📍 ${AN.length>1?'Teilgebiete im Einzelnen':'Vorhersage im Detail'}</h2>`;
+  AN.forEach((a,k)=>{
+    const P=a.P; const conf=P.slice(0,3).map(p=>p.conf).filter(Boolean).sort((x,y)=>CONF_RANK[y]-CONF_RANK[x])[0];
+    const hz=[...new Set(P.slice(0,3).flatMap(p=>p.hz.map(z=>z[1].replace(/\s*\(.*\)$/,''))))];
+    const stag=a.D.area.tag&&a.D.area.tag!==R.tag?TAGS[a.D.area.tag]:null;
+    h+=`<div class="subc" id="sub-${k}"><div class="hd"><b>${esc(a.D.area.name)}</b>${conf?`<span class="pill p-${conf}">Sicherheit ${conf}</span>`:''}</div>`;
+    h+=`<div class="sm mut">${fmtCoord(a.D.area.lat,true)} ${fmtCoord(a.D.area.lon,false)}${stag?' · Revier-Typ: '+esc(stag.label):''}</div>`;
+    if(hz.length) h+=`<div class="tg">⚠︎ ${esc(hz.join(' · '))}</div>`;
+    P.slice(0,AN.length>1?3:6).forEach(p=>{ h+=`<div class="ln"><span class="k">${esc(p.sh)}</span><span>💨 ${esc(windText(p,true))}${p.hs.length?`<br>🌊 ${esc(seaText(p,true))}`:''}</span></div>`; });
+    { const kz=kuesteZeile(a.D.area.name,P[0]); if(kz) h+=`<div class="sm mut" style="margin:4px 0 0">⚓ ${esc(kz)}</div>`; }
+    h+=`<div class="more"><button class="btn s" data-det="${k}">${OPEN.has(k)?'Details schließen ▴':'Modellvergleich & Details ▾'}</button></div>`;
+    h+=`<div class="det" id="det-${k}" style="display:${OPEN.has(k)?'block':'none'}">${OPEN.has(k)?subDetail(a,k):''}</div></div>`;
+  });
+  h+=`<p class="sm mut" style="margin:8px 0 0">⚓ Alle Werte gelten für offenes Wasser. In zwei Prüfwochen (Nov./Dez. 2026) maßen Küstenflughäfen im Mittel nur ${Math.round(KUESTE_MEDIAN*100)} % des vorhergesagten Seewinds – in geschützten Häfen und Buchten deutlich weniger Wind erwarten, an Kaps und in Düsen auch mehr.</p>`;
+  h+=`</section>`;
+
+  /* --- Offizielle Quellen --- */
+  const tags=[...new Set([R.tag,...R.subs.map(s=>s.tag)])];
+  const keys=[]; tags.forEach(t=>((TAGS[t]||TAGS.generic).src||[]).forEach(k=>{ if(!keys.includes(k)) keys.push(k); }));
+  const srcs=keys.map(k=>L[k]).filter(Boolean); if(meta) srcs.splice(Math.min(2,srcs.length),0,metaLink(meta)); srcs.push(L.moChart,L.dwdChart);
+  h+=`<section class="card"><h2>📻 Offizielle Seewetterberichte <span class="r">${esc(T.label)}</span></h2><p class="sm mut" style="margin-top:0">${GEN_NOTE}</p>`;
+  srcs.sort((a,b)=>b.o-a.o).forEach(s=>{ h+=`<a class="src" href="${s.u}" target="_blank" rel="noopener"><span class="tag ${s.o?'':'c'}">${s.o?'amtlich':'ergänzend'}</span><b>${esc(s.n)}</b><br><span class="sm mut">${esc(s.d)}</span></a>`; });
+  h+=`<p class="sm mut">Auf See ohne Internet: NAVTEX (518 kHz) und UKW-Seewetterberichte der Küstenfunkstellen bzw. Seenotleitungen – Ankündigung auf Kanal 16.</p></section>`;
+
+  /* --- Verlässlichkeit --- */
+  h+=`<section class="card"><h2>🎯 Welche Quelle ist hier am verlässlichsten?</h2><div class="grid2"><div><div class="grp" style="margin-top:0">Rangfolge für ${esc(T.label)}</div><ol class="rank">${T.rank.map(r=>`<li>${esc(r)}</li>`).join('')}</ol></div><div><div class="grp" style="margin-top:0">Revier-Hinweise</div><ul class="notes">${T.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div></div>`;
+  tags.filter(t=>t!==R.tag&&TAGS[t]).forEach(t=>{ const X=TAGS[t]; const nm=R.subs.filter(s=>s.tag===t).map(s=>s.name).join(', ');
+    h+=`<details class="fold"><summary>Abweichend für ${esc(nm)} (${esc(X.label)})</summary><ol class="rank">${X.rank.map(r=>`<li>${esc(r)}</li>`).join('')}</ol><ul class="notes" style="margin-top:8px">${X.notes.map(n=>`<li>${n}</li>`).join('')}</ul></details>`; });
+  h+=`<div class="grp">Faustregeln</div><ul class="notes"><li>Liegen die Modelle eng beieinander, ist die Vorhersage belastbar. Große Spanne = unsichere Lage → amtlichen Bericht lesen, Reserven einplanen.</li><li>Böen und Wind an Kaps, in Meerengen und zwischen Inseln liegen fast immer über den Modellwerten. Hochaufgelöste Regionalmodelle (1–2 km) sind küstennah im Vorteil, globale Modelle (9–25 km) auf offener See.</li><li>ECMWF IFS gilt weltweit als treffsicherstes globales Modell; das KI-Modell AIFS ist bei Großwetterlagen oft sehr gut, aber gröber und ohne Böen.</li></ul></section>`;
+
+  /* --- Modellübersicht --- */
+  const agg=new Map(); DATA.subs.forEach(D=>(D.status||[]).forEach(s=>{ const k=s.k+':'+s.id; if(!agg.has(k)) agg.set(k,{...s,ok:0,dup:0,nod:0,err:0,msgs:new Set()}); const e=agg.get(k); e[s.st==='ok'?'ok':s.st==='dup'?'dup':s.st==='nodata'?'nod':'err']++; if(s.msg&&s.st==='err') e.msgs.add(s.msg); }));
+  const nS=DATA.subs.length;
+  h+=`<section class="card"><h2>🛰 Verwendete Modelle</h2><table class="mi"><tr><th>Modell · Herkunft · Auflösung</th><th>Status</th></tr>`;
+  agg.forEach(e=>{ const M=e.k==='w'?WIND_MODELS[e.id]:e.k==='v'?WAVE_MODELS[e.id]:e.k==='c'?{name:'Météo-France SMOC (Strom, Gezeiten)',prov:'Météo-France',res:'~8 km'}:{name:'ECMWF-Ensemble (51 Läufe)',prov:'EZMW',res:'0,25°'}; if(!M) return;
+    const lbl=e.err?'<span class="st-err">✕ Fehler</span>':e.ok===nS?'<span class="st-ok">✓ aktiv</span>':e.ok?`<span class="st-ok">✓ ${e.ok}/${nS}</span>`:'<span class="st-dup">– nicht nutzbar</span>';
+    const note=e.err?[...e.msgs].join('; '):(e.dup?`${e.dup}× außerhalb des Modellgebiets (identisch mit anderem Modell)`:'')+(e.nod?` ${e.nod}× ohne Daten`:'');
+    h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
+  h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
+  h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.5 – Web-App, offline nutzbar (Vorhersage wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+
+  $('#out').innerHTML=h; $('#intro').style.display='none';
+  // Ereignisse
+  document.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.det; if(OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); const el=$('#det-'+k);
+    if(OPEN.has(k)){ el.innerHTML=subDetail(AN[k],k); el.style.display='block'; b.textContent='Details schließen ▴'; drawSub(AN[k],k); bindLegends(AN[k],k); } else { el.style.display='none'; el.innerHTML=''; b.textContent='Modellvergleich & Details ▾'; } });
+  document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const el=$('#sub-'+a.dataset.go); if(el) el.scrollIntoView({behavior:'smooth'}); });
+  OPEN.forEach(k=>{ if(AN[k]){ drawSub(AN[k],k); bindLegends(AN[k],k); } });
+  const cb=$('#bCopy'); if(cb) cb.onclick=()=>copyReport(AN,T);
+  document.querySelectorAll('#synT .chip').forEach(ch=>ch.onclick=()=>{ SNAPI=+ch.dataset.i; document.querySelectorAll('#synT .chip').forEach(x=>x.classList.toggle('on',x===ch)); drawSynMap(); });
+  if(SYN) drawSynMap();
+}
+
+function subDetail(a,k){
+  const {D,C}=a; const ci=cols(D.times); const nV=Object.keys(D.wave).length; let h='';
+  h+=`<h3>💨 Wind & Böen <span class="mut sm">(${unitLabel()}; Band = ECMWF-Ensemble 10–90 %)</span></h3><div class="legend" id="lgW-${k}"></div><div id="chW-${k}"></div>`;
+  h+=`<div class="tw"><table class="g">${headRows(D.times,ci,'Modell',D.tz)}<tbody>`;
+  h+=`<tr class="cons"><td class="lab">Konsens</td>${ci.map((i,kk)=>windCell(C.ws[i],C.wd[i],C.wg[i],null,dayCls(D.times,ci,kk))).join('')}</tr>`;
+  h+=`<tr><td class="lab">Spanne</td>${ci.map((i,kk)=>`<td${dayCls(D.times,ci,kk)}><em>${C.min[i]==null?'–':windU(C.min[i])+'–'+windU(C.max[i])}</em></td>`).join('')}</tr>`;
+  if(D.ens) h+=`<tr><td class="lab" title="Anteil der ECMWF-Ensemble-Läufe mit ≥ 22 kn">P(Bft 6+)</td>${ci.map((i,kk)=>{const v=D.ens.pr6[i]; return `<td${dayCls(D.times,ci,kk)} style="${v>=0.3?'color:#ffb74d;font-weight:700':''}">${v==null?'–':Math.round(v*100)+'%'}</td>`;}).join('')}</tr>`;
+  let first=true;
+  Object.keys(D.wind).forEach(id=>{ if(S.hidden[id]) return; const m=D.wind[id], M=WIND_MODELS[id];
+    h+=`<tr class="${first?'sep':''}"><td class="lab" style="color:${M.color}" title="${esc(M.name)}">${esc(M.short)}</td>${ci.map((i,kk)=>windCell(m.ws[i],m.wd[i],m.wg[i],null,dayCls(D.times,ci,kk))).join('')}</tr>`; first=false; });
+  const st=+S.step; const sumPr=i=>{ let s=0,c=0; for(let j=Math.max(0,i-st+1);j<=i;j++){ if(C.pr[j]!=null){s+=C.pr[j];c++;} } return c?s:null; };
+  h+=`<tr class="sep"><td class="lab">Regen mm</td>${ci.map((i,kk)=>{const v=sumPr(i); return `<td${dayCls(D.times,ci,kk)}>${v==null?'–':v<0.1?'':fmt1(v)}</td>`;}).join('')}</tr>`;
+  h+=`<tr><td class="lab">Sicht km</td>${ci.map((i,kk)=>{const v=C.vis[i]; return `<td${dayCls(D.times,ci,kk)} style="${v!=null&&v<2000?'color:#ffb74d;font-weight:700':''}">${v==null?'–':v>=20000?'>20':fmt0(v/1000)}</td>`;}).join('')}</tr>`;
+  h+=`<tr><td class="lab" title="CAPE ≥ 800 J/kg">Gewitter</td>${ci.map((i,kk)=>{const v=C.cape[i]; return `<td${dayCls(D.times,ci,kk)}>${v==null?'–':v>=1500?'⚡⚡':v>=800?'⚡':''}</td>`;}).join('')}</tr>`;
+  h+=`</tbody></table></div>`;
+  if(nV){
+    const wcell=(hs,d,tp,attr)=> hs==null?`<td${attr}>–</td>`:`<td${attr} style="background:${waveCol(hs)};color:${waveTxt(hs)}">${arrow(d)}<b>${fmt1(hs)}</b>${tp!=null?`<em>${fmt0(tp)} s</em>`:''}</td>`;
+    h+=`<h3>🌊 Seegang <span class="mut sm">(signifikante Wellenhöhe, m)</span></h3><div class="legend" id="lgV-${k}"></div><div id="chV-${k}"></div><div class="tw"><table class="g">${headRows(D.times,ci,'Modell',D.tz)}<tbody>`;
+    h+=`<tr class="cons"><td class="lab">Konsens</td>${ci.map((i,kk)=>wcell(C.hs[i],null,null,dayCls(D.times,ci,kk))).join('')}</tr>`;
+    let f=true; Object.keys(D.wave).forEach(id=>{ if(S.hidden['v_'+id]) return; const m=D.wave[id], M=WAVE_MODELS[id];
+      h+=`<tr class="${f?'sep':''}"><td class="lab" style="color:${M.color}" title="${esc(M.name)}">${esc(M.short)}</td>${ci.map((i,kk)=>wcell(m.hs[i],m.hd[i],m.tp[i],dayCls(D.times,ci,kk))).join('')}</tr>`; f=false; });
+    if(C.swSrc){ const m=D.wave[C.swSrc];
+      h+=`<tr class="sep"><td class="lab">Dünung</td>${ci.map((i,kk)=>wcell(m.swh[i],m.swd[i],m.swp[i],dayCls(D.times,ci,kk))).join('')}</tr>`;
+      h+=`<tr><td class="lab">Windsee</td>${ci.map((i,kk)=>wcell(m.wwh[i],m.wwd[i],m.wwp[i],dayCls(D.times,ci,kk))).join('')}</tr>`; }
+    h+=`</tbody></table></div><p class="sm mut" style="margin:6px 0 0">Dünung/Windsee aus ${C.swSrc?esc(WAVE_MODELS[C.swSrc].name):'–'}. Einzelwellen können etwa doppelt so hoch sein wie die signifikante Wellenhöhe.</p>`;
+  }
+  h+=`<h3>🧪 Luftdruck <span class="mut sm">(hPa)</span></h3><div id="chP-${k}"></div>`;
+  let pf=0,pt=''; for(let i=3;i<C.p.length&&i<48;i++){ if(C.p[i]!=null&&C.p[i-3]!=null&&C.p[i]-C.p[i-3]<pf){pf=C.p[i]-C.p[i-3];pt=D.times[i];} }
+  h+=`<p class="sm ${pf<=-3?'':'mut'}" style="margin:4px 0 0">${pf<=-3?`⚠︎ Stärkster Druckfall in 48 h: ${fmt1(-pf)} hPa in 3 h (bis ${tLabel(pt)}) – ≥ 3 hPa/3 h kündigt oft Starkwind an.`:'Kein rascher Druckfall (≥ 3 hPa in 3 h) in den nächsten 48 h.'}</p>`;
+  if(D.cur){ const cu=D.cur; const sst=cu.sst.find(x=>x!=null);
+    h+=`<h3>🌀 Strömung, Wasserstand & Wasser <span class="mut sm">(Météo-France SMOC ~8 km)</span></h3><div class="kv"><span>Wassertemperatur</span><span>${sst!=null?fmt1(sst)+' °C':'–'}</span></div>`;
+    if(cu.sl.some(x=>x!=null)) h+=`<div id="chT-${k}" style="margin-top:6px"></div>`;
+    if(cu.v.some(x=>x!=null)) h+=`<div class="tw"><table class="g">${headRows(D.times,ci,'',D.tz)}<tbody><tr><td class="lab" title="Pfeil zeigt, wohin der Strom setzt">Strom kn</td>${ci.map((i,kk)=>{const v=cu.v[i]; return `<td${dayCls(D.times,ci,kk)} style="${v!=null&&v>=1?'color:#ffb74d;font-weight:700':''}">${v==null?'–':arrow(cu.d[i],false)+'<b>'+fmt1(v)+'</b>'}</td>`;}).join('')}</tr></tbody></table></div>`;
+    h+=`<p class="sm mut" style="margin:4px 0 0">Inkl. Gezeiten, aber grob aufgelöst – in Küstennähe ungenau, kein Ersatz für Gezeitentafel/Stromatlas.</p>`; }
+  return h;
+}
+function bindLegends(a,k){
+  const D=a.D;
+  const lg=(el,ids,meta,pre)=>{ if(!el) return; el.innerHTML=ids.map(id=>`<span class="chip ${S.hidden[pre+id]?'off':''}" data-id="${pre+id}"><i style="background:${meta[id].color}"></i>${esc(meta[id].short)}</span>`).join('');
+    el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ const key=c.dataset.id; if(S.hidden[key]) delete S.hidden[key]; else S.hidden[key]=true; saveS(); const y=window.scrollY; render(); window.scrollTo(0,y); }); };
+  lg($('#lgW-'+k),Object.keys(D.wind),WIND_MODELS,''); lg($('#lgV-'+k),Object.keys(D.wave),WAVE_MODELS,'v_');
+}
+function drawSub(a,k){
+  const {D,C}=a; const conv=v=>v==null?null:(S.unit==='bft'?v:unitConvVal(v)); const uLab=S.unit==='bft'?'kn':unitLabel();
+  const ws=[]; Object.keys(D.wind).forEach(id=>{ if(S.hidden[id]) return; ws.push({label:WIND_MODELS[id].short,color:WIND_MODELS[id].color,values:D.wind[id].ws.map(conv)}); });
+  ws.push({label:'Konsens',color:'#ffffff',values:C.ws.map(conv),w:2.8}); ws.push({label:'Konsens Böen',color:'#ffffff',values:C.wg.map(conv),w:1.3,dash:'3 4',op:.7});
+  const ttip=v=>S.unit==='bft'?`${Math.round(v)} kn (${bft(v)} Bft)`:`${Math.round(v)} ${uLab}`;
+  const ch=$('#chW-'+k); if(ch) lineChart(ch,{times:D.times,series:ws,yMin:0,thresholds:[{v:conv(22),l:'Bft 6',c:'#fbc02d'},{v:conv(34),l:'Bft 8',c:'#ef5350'}],fmtTip:ttip,band:C.blo?{lo:C.blo.map(conv),hi:C.bhi.map(conv),label:'Unsicherheit (Ensemble + Modelle)',color:'rgba(255,255,255,.11)'}:null,h:220});
+  const cv=$('#chV-'+k); if(cv){ const s=[]; Object.keys(D.wave).forEach(id=>{ if(S.hidden['v_'+id]) return; s.push({label:WAVE_MODELS[id].short,color:WAVE_MODELS[id].color,values:D.wave[id].hs}); });
+    if(C.swSrc) s.push({label:'Dünung',color:'#ffffff',values:D.wave[C.swSrc].swh,w:1.3,dash:'3 4',op:.7});
+    lineChart(cv,{times:D.times,series:s,yMin:0,yMinSpan:1,fmtTip:v=>fmt1(v)+' m',thresholds:[{v:2.5,l:'grob',c:'#fb8c00'},{v:4,l:'sehr grob',c:'#ef5350'}],h:180}); }
+  const cp=$('#chP-'+k); if(cp){ const s=[]; Object.keys(D.wind).forEach(id=>{ if(S.hidden[id]) return; if(D.wind[id].p.some(x=>x!=null)) s.push({label:WIND_MODELS[id].short,color:WIND_MODELS[id].color,values:D.wind[id].p}); });
+    lineChart(cp,{times:D.times,series:s,yMinSpan:8,fmtTip:v=>fmt1(v)+' hPa',fmtY:v=>Math.round(v),h:160}); }
+  const ct=$('#chT-'+k); if(ct&&D.cur) lineChart(ct,{times:D.times,series:[{label:'Wasserstand',color:'#4FC3F7',values:D.cur.sl,w:2}],fmtTip:v=>fmt1(v)+' m',h:120,yMinSpan:.4});
+}
+
+/* --- Isobarenkarte --- */
+function isoStep(F){ let mn=1e9,mx=-1e9; F.v.forEach(r=>r.forEach(x=>{mn=Math.min(mn,x);mx=Math.max(mx,x);})); return (mx-mn)<14?2:4; }
+/* --- Küstenlinien (Natural Earth 1:50 Mio., gemeinfrei) --- */
+let LANDP=null;
+function topoDecode(topo){
+  const tf=topo.transform;
+  const arcs=topo.arcs.map(a=>{ let x=0,y=0; return a.map(p=>{ if(tf){ x+=p[0]; y+=p[1]; return [x*tf.scale[0]+tf.translate[0], y*tf.scale[1]+tf.translate[1]]; } return p; }); });
+  const ring=ids=>{ const out=[]; ids.forEach((i,k)=>{ let a=i<0?arcs[~i].slice().reverse():arcs[i]; if(k) a=a.slice(1); for(const p of a) out.push(p); }); return out; };
+  const rings=[]; const walk=g=>{ if(g.type==='GeometryCollection') g.geometries.forEach(walk); else if(g.type==='Polygon') g.arcs.forEach(r=>rings.push(ring(r))); else if(g.type==='MultiPolygon') g.arcs.forEach(p=>p.forEach(r=>rings.push(ring(r)))); };
+  Object.values(topo.objects).forEach(walk); return rings;
+}
+function landFor(id,box){
+  const key='land:'+id+':'+box.join(','); const c=LS.get(key,null); if(c) return Promise.resolve(c);
+  if(!LANDP) LANDP=fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(topoDecode).catch(e=>{ LANDP=null; throw e; });
+  return LANDP.then(rings=>{
+    const [la0,la1,lo0,lo1]=box, m=3, out=[];
+    rings.forEach(r=>{ let a=1e9,b=-1e9,c2=1e9,d=-1e9; for(const p of r){ if(p[1]<a)a=p[1]; if(p[1]>b)b=p[1]; if(p[0]<c2)c2=p[0]; if(p[0]>d)d=p[0]; }
+      if(b<la0-m||a>la1+m||d<lo0-m||c2>lo1+m) return;
+      const s=[]; let lp=null; for(const p of r){ if(!lp||Math.abs(p[0]-lp[0])+Math.abs(p[1]-lp[1])>0.08){ s.push([Math.round(p[0]*100)/100,Math.round(p[1]*100)/100]); lp=p; } }
+      if(s.length>2) out.push(s); });
+    try{ Object.keys(localStorage).filter(k=>k.startsWith('sw:land:')).slice(0,-4).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+    LS.set(key,out); return out; });
+}
+/* --- Isobaren: Segmente zu Linien verbinden und glätten --- */
+function joinSegs(segs){
+  const key=p=>p[0].toFixed(4)+','+p[1].toFixed(4); const map=new Map();
+  segs.forEach((s,i)=>[0,1].forEach(e=>{ const k=key(s[e]); if(!map.has(k)) map.set(k,[]); map.get(k).push(i); }));
+  const used=new Uint8Array(segs.length), lines=[];
+  for(let i=0;i<segs.length;i++){ if(used[i]) continue; used[i]=1; const line=[segs[i][0],segs[i][1]];
+    for(const fwd of [true,false]){ for(;;){ const end=fwd?line[line.length-1]:line[0]; const j=(map.get(key(end))||[]).find(x=>!used[x]); if(j==null) break; used[j]=1; const s=segs[j]; const nx=key(s[0])===key(end)?s[1]:s[0]; if(fwd) line.push(nx); else line.unshift(nx); } }
+    lines.push(line); }
+  return lines;
+}
+function chaikin(pts,closed,it=2){
+  for(let n=0;n<it;n++){ const o=[]; const L=pts.length; if(L<3) return pts; if(!closed) o.push(pts[0]);
+    for(let i=0;i<(closed?L:L-1);i++){ const a=pts[i], b=pts[(i+1)%L]; o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]); }
+    if(!closed) o.push(pts[L-1]); pts=o; }
+  return pts;
+}
+/* --- Windfiedern (Nordhalbkugel-Konvention) --- */
+function barb(x,y,kn,dir,len,col){
+  if(kn==null||dir==null) return '';
+  if(kn<2.5) return '';
+  const r=dir*Math.PI/180, dx=Math.sin(r), dy=-Math.cos(r), px=-dy, py=dx; const ex=x+dx*len, ey=y+dy*len; const fl=len*0.45, gap=len*0.17;
+  let d=`M${x.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`; let v=Math.round(kn/5)*5, pos=0, fill='';
+  const at=k=>[ex-dx*k, ey-dy*k];
+  while(v>=50){ const [ax,ay]=at(pos), [bx,by]=at(pos+gap*1.4); fill+=`M${ax.toFixed(1)} ${ay.toFixed(1)}L${(ax+px*fl).toFixed(1)} ${(ay+py*fl).toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}Z`; pos+=gap*1.8; v-=50; }
+  while(v>=10){ const [ax,ay]=at(pos); d+=`M${ax.toFixed(1)} ${ay.toFixed(1)}l${(px*fl+dx*fl*.35).toFixed(1)} ${(py*fl+dy*fl*.35).toFixed(1)}`; pos+=gap; v-=10; }
+  if(v>=5){ if(pos===0) pos=gap; const [ax,ay]=at(pos); d+=`M${ax.toFixed(1)} ${ay.toFixed(1)}l${(px*fl*.5+dx*fl*.18).toFixed(1)} ${(py*fl*.5+dy*fl*.18).toFixed(1)}`; }
+  return `<path d="${d}" stroke="${col}" stroke-width="1.15" fill="none" stroke-linecap="round"/>${fill?`<path d="${fill}" fill="${col}"/>`:''}`;
+}
+const barbCol = kn => kn==null?'#546e7a': kn<17?'#455a64': kn<22?'#b8860b': kn<34?'#e65100':'#c62828';
+function drawSynMap(){
+  const el=$('#synMap'); if(!el||!SYN) return; const sn=SYN.snaps[SNAPI]; const F=sn.F; const syn=DATA.syn, s=syn.snaps[SNAPI];
+  const cs=sn.centers.slice().sort((a,b)=>a.type.localeCompare(b.type)||(a.type==='H'?b.p-a.p:a.p-b.p));
+  $('#synC').innerHTML=cs.map(c=>`<span><b class="${c.type}">${c.type} ${Math.round(c.p)}</b> ${esc(sysName(c)!=='Hoch'&&sysName(c)!=='Tief'?sysName(c)+' – ':'')}${esc(placePhrase(c.lat,c.lon))}${c.edge?' (Rand)':''}</span>`).join('')||'<span class="mut">keine ausgeprägten Zentren</span>';
+  const la0=syn.lats[0], la1=syn.lats[syn.lats.length-1], lo0=syn.lons[0], lo1=syn.lons[syn.lons.length-1];
+  const k=Math.cos((la0+la1)/2*Math.PI/180);
+  const W=Math.max(300,Math.round(el.clientWidth||340)); const maxH=Math.min(560,Math.round(W*1.35));
+  const sc=Math.min(W/((lo1-lo0)*k), maxH/(la1-la0)); const H=Math.round((la1-la0)*sc);
+  const vSpan=W/(k*sc), vlo0=(lo0+lo1)/2-vSpan/2, vlo1=vlo0+vSpan;
+  const X=lon=>(lon-vlo0)*k*sc, Y=lat=>(la1-lat)*sc;
+  const draw=land=>{
+    let g=`<defs><clipPath id="synClip"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#synClip)"><rect width="${W}" height="${H}" fill="#dce8ef"/>`;
+    if(land){ let d=''; land.forEach(r=>{ d+='M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z'; }); g+=`<path d="${d}" fill="#f2eee4" stroke="#a9b4b8" stroke-width=".6" fill-rule="evenodd"/>`; }
+    // Gradnetz
+    for(let a=Math.ceil(la0/10)*10;a<=la1;a+=10) g+=`<line x1="0" x2="${W}" y1="${Y(a).toFixed(1)}" y2="${Y(a).toFixed(1)}" stroke="#9fb3c0" stroke-width=".5" stroke-dasharray="2 3"/><text x="3" y="${(Y(a)-3).toFixed(1)}" font-size="9" fill="#6b8291">${Math.abs(a)}°${a>=0?'N':'S'}</text>`;
+    for(let o=Math.ceil(vlo0/10)*10;o<=vlo1;o+=10) g+=`<line y1="0" y2="${H}" x1="${X(o).toFixed(1)}" x2="${X(o).toFixed(1)}" stroke="#9fb3c0" stroke-width=".5" stroke-dasharray="2 3"/><text x="${(X(o)+3).toFixed(1)}" y="${H-4}" font-size="9" fill="#6b8291">${Math.abs(o)}°${o>=0?'O':'W'}</text>`;
+    // Isobaren
+    let mn=1e9,mx=-1e9; F.v.forEach(r=>r.forEach(x=>{mn=Math.min(mn,x);mx=Math.max(mx,x);})); const stp=isoStep(F);
+    const labels=[], marks=sn.centers.map(c=>[X(c.lon),Y(c.lat)]); let iso='', lab='';
+    for(let lv=Math.ceil(mn/stp)*stp; lv<=mx; lv+=stp){
+      const lines=joinSegs(contours(F,lv));
+      lines.forEach(line=>{ let pts=line.map(p=>[X(p[1]),Y(p[0])]); const closed=pts.length>3&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<1; if(closed) pts.pop();
+        pts=chaikin(pts,closed); if(pts.length<2) return;
+        const major=lv%20===0; iso+=`<path d="M${pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}${closed?'Z':''}" fill="none" stroke="#33475b" stroke-width="${major?1.7:1.1}" stroke-linejoin="round"/>`;
+        let len=0; const cum=[0]; for(let i=1;i<pts.length;i++){ len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(len); }
+        if(len<90) return;
+        const want=len>600?2:1; let got=0;
+        for(const fr of [0.5,0.35,0.65,0.2,0.8,0.1,0.9,0.27,0.73]){ if(got>=want) break; const t=len*fr; let i=cum.findIndex(c=>c>=t); if(i<1) i=1; const p=pts[i];
+          if(p[0]<18||p[0]>W-18||p[1]<28||p[1]>H-18) continue;
+          if(labels.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(got?150:55))||marks.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<34)) continue;
+          got++; labels.push(p); lab+=`<text x="${p[0].toFixed(1)}" y="${(p[1]+3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#33475b" stroke="#eef3f6" stroke-width="3.5" paint-order="stroke">${lv}</text>`; }
+      });
+    }
+    g+=iso;
+    // Windfiedern
+    const cellPx=syn.st*sc*k; const stride=Math.max(1,Math.ceil(34/cellPx)); const len=Math.min(20,Math.max(13,cellPx*stride*0.55));
+    syn.lats.forEach((la,i)=>syn.lons.forEach((lo,j)=>{ if(i%stride||j%stride) return; const w=s.ws[i][j], d=s.wd[i][j]; g+=barb(X(lo),Y(la),w,d,len,barbCol(w)); }));
+    g+=lab;
+    // Teilgebiete
+    DATA.region.subs.forEach((sb,kk)=>{ g+=`<circle cx="${X(sb.lon).toFixed(1)}" cy="${Y(sb.lat).toFixed(1)}" r="3.6" fill="#ff6d00" stroke="#fff" stroke-width="1.2" data-sub="${kk}" style="cursor:pointer"><title>${esc(sb.name)}</title></circle>`; });
+    // Hoch/Tief
+    sn.centers.forEach(c=>{ const x=Math.max(14,Math.min(W-14,X(c.lon))), y=Math.max(30,Math.min(H-24,Y(c.lat))); const col=c.type==='H'?'#1d4fbf':'#c62828';
+      g+=`<g stroke="#f7f9fa" stroke-width="4" paint-order="stroke" text-anchor="middle"><text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" font-size="22" font-weight="800" fill="${col}">${c.type}</text><text x="${x.toFixed(1)}" y="${(y+19).toFixed(1)}" font-size="11" font-weight="700" fill="${col}">${Math.round(c.p)}</text></g>`; });
+    // Zeitstempel
+    const ts=`ECMWF · ${s.h?'+'+s.h+' h · ':'Analyse · '}${SYN.loc(s.tUtc)}`;
+    g+=`<rect x="6" y="6" width="${ts.length*5.6+14}" height="18" rx="5" fill="rgba(255,255,255,.85)"/><text x="13" y="19" font-size="10.5" font-weight="600" fill="#33475b">${esc(ts)}</text>`;
+    if(!land) g+=`<text x="${W-6}" y="18" font-size="10" text-anchor="end" fill="#6b8291">Küstenlinien werden geladen …</text>`;
+    g+='</g>';
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">${g}</svg>`;
+    el.querySelectorAll('circle[data-sub]').forEach(cc=>cc.addEventListener('click',()=>{ const e=$('#sub-'+cc.dataset.sub); if(e) e.scrollIntoView({behavior:'smooth'}); }));
+  };
+  const box=[la0,la1,Math.floor(vlo0),Math.ceil(vlo1)]; const cached=LS.get('land:'+DATA.region.id+':'+box.join(','),null);
+  if(cached){ draw(cached); return; }
+  draw(null);
+  landFor(DATA.region.id,box).then(l=>{ if(SYN&&$('#synMap')===el) draw(l); }).catch(()=>{ draw(null); const t=el.querySelector('svg text:last-of-type'); if(t) t.textContent='Küstenlinien offline nicht verfügbar'; });
+}
+
+function copyReport(AN,T){
+  const R=DATA.region; let s=`SEEWETTER ${R.name}\nStand ${new Date(DATA.fetched).toLocaleString('de-DE')} · Konsens mehrerer Modelle (Open-Meteo)\n\n`;
+  if(SYN){ s+=`GROSSWETTERLAGE${SYN.regime?': '+SYN.regime.n:''}\n${SYN.text.join(' ')}\n\n`; }
+  AN.forEach(a=>{ s+=`${a.D.area.name.toUpperCase()}\n`; a.P.slice(0,3).forEach(p=>{ s+=`  ${p.lab}${p.conf?' ('+p.conf+')':''}: ${windText(p,true)}${p.hs.length?'; '+seaText(p,true):''}${p.hz.length?' ! '+p.hz.map(z=>z[1]).join(', '):''}\n`; }); s+='\n'; });
+  s+=`Amtlich prüfen: ${(T.src||[]).map(k=>L[k]).filter(x=>x&&x.o).map(x=>x.n).join(', ')||'Hochseebericht METAREA'}\n`;
+  const msg=$('#copyMsg');
+  const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=s; ta.style.cssText='width:100%;height:200px;margin-top:8px;background:#0f2438;color:#e6eef6;border:1px solid #22425f;border-radius:8px'; msg.innerHTML='Text unten markieren und kopieren:'; msg.appendChild(ta); ta.select(); };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(()=>{msg.textContent='✓ In die Zwischenablage kopiert.'}).catch(fallback); else fallback();
+}
+
+/* ============================================================
+   Laden / Cache
+   ============================================================ */
+const cacheKey = R => `r:${R.id}:${R.subs.map(s=>s.lat.toFixed(2)+','+s.lon.toFixed(2)).join(';').length}:${R.subs[0].lat.toFixed(2)},${R.subs[0].lon.toFixed(2)}`;
+const roundRep = (k,v) => (typeof v==='number' && !Number.isInteger(v)) ? Math.round(v*100)/100 : v;
+function saveCache(D){
+  const store={...D, region:{...D.region}}; let idx=LS.get('cidx',[]); const k=cacheKey(D.region); idx=idx.filter(x=>x!==k); idx.unshift(k);
+  while(idx.length>3) LS.del(idx.pop());
+  if(!LS.set(k,store,roundRep)){ idx.slice(1).forEach(x=>LS.del(x)); idx=[k]; if(!LS.set(k,store,roundRep)) idx=[]; }
+  LS.set('cidx',idx);
+}
+function findRegion(id){ return REGIONS.find(r=>r.id===id); }
+async function load(R,force){
+  REGION=R; LS.set('region',R.id==='pos'?R:{id:R.id}); OFFLINE=false; OPEN.clear(); SNAPI=0;
+  if(SYNMAP){ try{SYNMAP.remove();}catch(e){} SYNMAP=null; }
+  try{ history.replaceState(null,'',R.id==='pos'?`#p${R.subs[0].lat.toFixed(3)}_${R.subs[0].lon.toFixed(3)}`:'#'+R.id); }catch(e){}
+  $('#hTitle').textContent=R.name; $('#hSub').textContent='lädt…';
+  const cached=LS.get(cacheKey(R),null);
+  if(cached && !force && (Date.now()-cached.fetched)<20*60*1000 && cached.subs && cached.subs[0] && cached.subs[0].times.length>=DAYS()*24){ cached.region=R; DATA=cached; render(); return; }
+  $('#intro').style.display='none';
+  $('#out').innerHTML=`<div class="loading"><div class="spin"></div><div>Lade Druckfeld, Wetter-, Wellen- und Strömungsmodelle für ${R.subs.length} ${R.subs.length>1?'Teilgebiete':'Punkt'} …</div><div class="sm" id="prog"></div></div>`;
+  try{ const D=await fetchRegion(R);
+    // v2.4: ohne ein einziges Windmodell ist der Abruf gescheitert – nicht speichern, sonst geht der letzte gute Bericht verloren
+    if(!D.subs.some(s=>s.wind&&Object.keys(s.wind).length)){ const m=[].concat(...D.subs.map(s=>s.status||[])).find(x=>x.k==='w'&&x.st==='err'); throw new Error('keine Windvorhersage abrufbar'+(m&&m.msg?' – '+m.msg:'')+(m&&/limit/i.test(m.msg||'')?' (Abruflimit von Open-Meteo, später erneut versuchen)':'')); }
+    DATA=D; saveCache(D); render(); }
+  catch(e){
+    if(cached){ cached.region=R; DATA=cached; OFFLINE=true; render(); }
+    else $('#out').innerHTML=`<div class="card"><h2>Keine Daten</h2><p>Die Wetterdienste waren nicht erreichbar (${esc(e.message||e)}).</p><p class="mut sm">Internetverbindung prüfen. Falls die App als lokale Datei geöffnet ist und dein Browser Abrufe blockiert, die Seite über einen Webserver (z. B. GitHub Pages) öffnen.</p><button class="btn" id="bRetry">Erneut versuchen</button></div>`, $('#bRetry').onclick=()=>load(REGION,true);
+  }
+}
+
+/* ============================================================
+   Revierauswahl
+   ============================================================ */
+function openSheet(id){ $(id).classList.add('on'); }
+function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on')); }
+document.querySelectorAll('.sheet').forEach(s=>{ s.addEventListener('click',e=>{ if(e.target===s||e.target.closest('[data-close]')) closeSheets(); }); });
+function renderAreaList(){
+  const q=($('#q').value||'').toLowerCase().trim(); let h='', g='';
+  REGIONS.forEach(r=>{
+    const hitR=!q||(r.name+' '+r.group).toLowerCase().includes(q); const hitS=q?r.subs.filter(s=>s.name.toLowerCase().includes(q)):[];
+    if(!hitR&&!hitS.length) return;
+    if(r.group!==g){ h+=`<div class="grp">${esc(r.group)}</div>`; g=r.group; }
+    const list=r.subs.map(s=>hitS.includes(s)?`<mark>${esc(s.name)}</mark>`:esc(s.name)).join(' · ');
+    h+=`<div class="area ${REGION&&REGION.id===r.id?'sel':''}" data-id="${r.id}" data-sub="${hitS.length?r.subs.indexOf(hitS[0]):''}"><div class="nm"><b>${esc(r.name)}</b><small>${r.subs.length} Teilgebiete</small></div><div class="sl">${list}</div></div>`;
+  });
+  $('#areaList').innerHTML=h||'<p class="mut">Nichts gefunden – eigene Position eingeben.</p>';
+  $('#areaList').querySelectorAll('.area').forEach(el=>el.onclick=async()=>{ const r=findRegion(el.dataset.id); closeSheets(); await load(r); const k=el.dataset.sub; if(k!==''){ const e=$('#sub-'+k); if(e) e.scrollIntoView({behavior:'smooth'}); } });
+}
+function customRegion(lat,lon){ const t=tagForPoint(lat,lon); let near=null,bd=1e9; ALLSUBS().forEach(a=>{const d=distKm(lat,lon,a.lat,a.lon); if(d<bd){bd=d;near=a;}});
+  const nm=bd<40?`Position bei ${near.name}`:`Position ${fmtCoord(lat,true)} ${fmtCoord(lon,false)}`;
+  return {id:'pos',name:nm,group:'',tag:t,subs:[{id:'pos-0',name:nm,lat,lon,tag:t}]}; }
+$('#q').addEventListener('input',renderAreaList);
+$('#bCustom').onclick=()=>{ const la=parseCoord($('#cLat').value,true), lo=parseCoord($('#cLon').value,false);
+  if(la==null||lo==null){ $('#cMsg').textContent='Bitte Breite und Länge eingeben, z. B. 28°07,5′N und 15°25′W oder 28.125 und -15.42.'; return; }
+  closeSheets(); load(customRegion(la,lo)); };
+$('#bGps').onclick=()=>{ if(!navigator.geolocation){ $('#cMsg').textContent='GPS wird von diesem Browser nicht unterstützt.'; return; }
+  $('#cMsg').textContent='Position wird ermittelt…';
+  navigator.geolocation.getCurrentPosition(p=>{ $('#cLat').value=p.coords.latitude.toFixed(4); $('#cLon').value=p.coords.longitude.toFixed(4); $('#cMsg').textContent=`GPS: ${fmtCoord(p.coords.latitude,true)} ${fmtCoord(p.coords.longitude,false)} – „Position übernehmen“ tippen.`; },
+    e=>{ $('#cMsg').textContent='GPS nicht verfügbar ('+e.message+'). Position manuell eingeben.'; },{enableHighAccuracy:true,timeout:15000}); };
+let MAP=null, MK=null, LEAF=null;
+function loadLeaflet(){ if(LEAF) return LEAF; LEAF=new Promise((res,rej)=>{ if(window.L&&window.L.map) return res(); const c=document.createElement('link'); c.rel='stylesheet'; c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+  const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload=res; s.onerror=()=>{LEAF=null;rej();}; document.head.appendChild(s); }); return LEAF; }
+$('#bMap').onclick=async()=>{ const m=$('#map'); m.style.display='block'; if(MAP){ MAP.invalidateSize(); return; }
+  $('#cMsg').textContent='Karte wird geladen…';
+  try{ await loadLeaflet(); const c=REGION?center(REGION):{lat:28.2,lon:-15.6};
+    MAP=window.L.map(m).setView([c.lat,c.lon],6);
+    window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:13,attribution:'© Esri, GEBCO, NOAA, Garmin'}).addTo(MAP);
+    window.L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:14,attribution:'© OpenSeaMap'}).addTo(MAP);
+    ALLSUBS().forEach(a=>window.L.circleMarker([a.lat,a.lon],{radius:4,color:'#4fc3f7',weight:1,fillOpacity:.7}).addTo(MAP).bindTooltip(a.region.name+': '+a.name).on('click',()=>{ closeSheets(); load(a.region); }));
+    MAP.on('click',e=>{ const {lat,lng}=e.latlng; const lo=((lng+540)%360)-180; $('#cLat').value=lat.toFixed(4); $('#cLon').value=lo.toFixed(4);
+      if(MK) MK.setLatLng(e.latlng); else MK=window.L.marker(e.latlng).addTo(MAP);
+      $('#cMsg').textContent=`${fmtCoord(lat,true)} ${fmtCoord(lo,false)} – „Position übernehmen“ tippen.`; });
+    $('#cMsg').textContent='Auf das Wasser tippen, um einen Punkt zu wählen (blaue Punkte = Teilgebiete der Reviere).';
+  }catch(e){ m.style.display='none'; $('#cMsg').textContent='Karte konnte nicht geladen werden (offline?).'; } };
+
+/* ============================================================
+   Einstellungen & Start
+   ============================================================ */
+function applySettingsUI(){ $('#sDays').value=S.days; $('#sStep').value=S.step; $('#sUnit').value=S.unit; $('#sNight').value=S.night; $('#sSpar').value=S.spar; $('#sDays').disabled=!!+S.spar; document.body.classList.toggle('night',!!+S.night); }
+$('#sDays').onchange=e=>{ S.days=+e.target.value; saveS(); if(REGION) load(REGION,true); };
+$('#sStep').onchange=e=>{ S.step=+e.target.value; saveS(); render(); };
+$('#sUnit').onchange=e=>{ S.unit=e.target.value; saveS(); render(); };
+$('#sNight').onchange=e=>{ S.night=+e.target.value; saveS(); applySettingsUI(); };
+$('#sSpar').onchange=e=>{ S.spar=+e.target.value; saveS(); applySettingsUI(); if(REGION) load(REGION,true); };
+$('#bArea').onclick=$('#bStart').onclick=()=>{ renderAreaList(); openSheet('#shArea'); };
+$('#bSet').onclick=()=>openSheet('#shSet');
+$('#bReload').onclick=()=>{ if(REGION) load(REGION,true); else { renderAreaList(); openSheet('#shArea'); } };
+let rT; window.addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(SYN) drawSynMap(); if(DATA&&DATA.subs){ const subs=DATA.subs.filter(d=>!d.err&&d.times.length); OPEN.forEach(k=>{ const D=subs[k]; if(D) drawSub({D,C:consensus(D)},k); }); } },200); });
+
+applySettingsUI();
+(function init(){
+  const hsh=(location.hash||'').slice(1); let R=null;
+  if(hsh.startsWith('p')&&hsh.includes('_')){ const m=hsh.slice(1).split('_').map(Number); if(m.length===2&&!isNaN(m[0])&&!isNaN(m[1])) R=customRegion(m[0],m[1]); }
+  else if(hsh) R=findRegion(hsh);
+  if(!R){ const s=LS.get('region',null); if(s) R=s.id==='pos'?s:findRegion(s.id); }
+  if(R) load(R);
+})();
+
+/* v2.5: Service Worker – App startet auch ohne Netz (Wetterdaten: zuletzt gespeicherter Bericht) */
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
