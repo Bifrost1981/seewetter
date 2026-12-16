@@ -1052,6 +1052,8 @@ function render(){
     h+=`<div class="det" id="det-${k}" style="display:${OPEN.has(k)?'block':'none'}">${OPEN.has(k)?subDetail(a,k):''}</div></div>`;
   });
   h+=`<p class="sm mut" style="margin:8px 0 0">⚓ Alle Werte gelten für offenes Wasser. In zwei Prüfwochen (Nov./Dez. 2026) maßen Küstenflughäfen im Mittel nur ${Math.round(KUESTE_MEDIAN*100)} % des vorhergesagten Seewinds – in geschützten Häfen und Buchten deutlich weniger Wind erwarten, an Kaps und in Düsen auch mehr.</p>`;
+  { const EH={kanaren:'kanaren','w-ostsee':'ostsee',ostsee:'ostsee'}[DATA.region.id]; // v2.5.1: Verbindung zu EuroHelm (O2)
+    if(EH) h+=`<p class="sm" style="margin:6px 0 0"><a href="https://bifrost1981.github.io/eurohelm/?revier=${EH}" target="_blank" rel="noopener">🧭 Seekarte dieses Reviers in EuroHelm öffnen</a> <span class="mut">(Prototyp, nicht zur Navigation)</span></p>`; }
   h+=`</section>`;
 
   /* --- Offizielle Quellen --- */
@@ -1078,7 +1080,7 @@ function render(){
     h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
   h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
   h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
-  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.5 – Web-App, offline nutzbar (Vorhersage wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.5.1 – Web-App, offline nutzbar (Vorhersage wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
 
   $('#out').innerHTML=h; $('#intro').style.display='none';
   // Ereignisse
