@@ -1,0 +1,465 @@
+{
+ "stations": {
+  "GCRR": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 28.952,
+   "lon": -13.6,
+   "name": "Flughafen Lanzarote"
+  },
+  "GCFV": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 28.445,
+   "lon": -13.863,
+   "name": "Flughafen Fuerteventura"
+  },
+  "GCLP": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 27.923,
+   "lon": -15.389,
+   "name": "Flughafen Gran Canaria"
+  },
+  "GCTS": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 28.047,
+   "lon": -16.561,
+   "name": "Flughafen Teneriffa Süd"
+  },
+  "GCGM": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 28.032,
+   "lon": -17.211,
+   "name": "Flughafen La Gomera"
+  },
+  "GCLA": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 28.633,
+   "lon": -17.755,
+   "name": "Flughafen La Palma"
+  },
+  "DWD03631": {
+   "src": "dwd",
+   "id": "03631",
+   "cls": "C",
+   "lat": 53.7123,
+   "lon": 7.1519,
+   "name": "Norderney",
+   "z": 23.3,
+   "note": "Inselstation, Geber 11,8 m auf 11,5 m; ab v2.3 als Küstenstation (Klasse C) gewertet"
+  },
+  "DWD00102": {
+   "src": "dwd",
+   "id": "00102",
+   "cls": "B",
+   "lat": 53.8633,
+   "lon": 8.1275,
+   "name": "Leuchtturm Alte Weser",
+   "z": 42.6,
+   "note": "Leuchtturm, Geber 42,6 m"
+  },
+  "DWD02115": {
+   "src": "dwd",
+   "id": "02115",
+   "cls": "C",
+   "lat": 54.175,
+   "lon": 7.892,
+   "name": "Helgoland",
+   "z": 14.4,
+   "note": "Geber 10 m auf 4,4 m; ab v2.3 als Küstenstation (Klasse C) gewertet"
+  },
+  "EDHK": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 54.376,
+   "lon": 10.143,
+   "name": "Flugplatz Kiel-Holtenau"
+  },
+  "DWD05516": {
+   "src": "dwd",
+   "id": "05516",
+   "cls": "C",
+   "lat": 54.5283,
+   "lon": 11.0606,
+   "name": "Fehmarn",
+   "z": 12.3,
+   "note": "Geber 9,1 m auf 3,2 m; ab v2.3 als Küstenstation (Klasse C) gewertet"
+  },
+  "DWD00183": {
+   "src": "dwd",
+   "id": "00183",
+   "cls": "C",
+   "lat": 54.6791,
+   "lon": 13.4344,
+   "name": "Arkona",
+   "z": 66.0,
+   "note": "Kliffstation, Geber 24 m auf 42 m – Umrechnung nur grob; ab v2.3 als Küstenstation (Klasse C) gewertet"
+  },
+  "62304": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 51.102,
+   "lon": 1.8,
+   "z": 14,
+   "name": "Sandettie Lightship",
+   "note": "Feuerschiff, Anemometer 14 m (NDBC)"
+  },
+  "62305": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 50.4,
+   "lon": 0.0,
+   "z": 14,
+   "name": "Greenwich Lightship",
+   "note": "Feuerschiff, Anemometer 14 m (NDBC)"
+  },
+  "62103": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 49.9,
+   "lon": -2.9,
+   "z": 14,
+   "name": "Channel Lightship",
+   "note": "Feuerschiff, Anemometer 14 m (NDBC)"
+  },
+  "62107": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 50.102,
+   "lon": -6.1,
+   "z": 14,
+   "name": "Sevenstones Lightship",
+   "note": "Feuerschiff, Anemometer 14 m (NDBC)"
+  },
+  "62163": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 47.55,
+   "lon": -8.47,
+   "z": 3,
+   "name": "Brittany Buoy"
+  },
+  "LFML": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 43.438,
+   "lon": 5.216,
+   "name": "Flughafen Marseille"
+  },
+  "LFTH": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 43.094,
+   "lon": 6.146,
+   "name": "Flughafen Hyères"
+  },
+  "LFMN": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 43.658,
+   "lon": 7.216,
+   "name": "Flughafen Nizza"
+  },
+  "LFKJ": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 41.924,
+   "lon": 8.803,
+   "name": "Flughafen Ajaccio"
+  },
+  "LEIB": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 38.876,
+   "lon": 1.384,
+   "name": "Flughafen Ibiza"
+  },
+  "LEPA": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 39.561,
+   "lon": 2.737,
+   "name": "Flughafen Palma"
+  },
+  "LEMH": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 39.855,
+   "lon": 4.216,
+   "name": "Flughafen Menorca"
+  },
+  "LGMK": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 37.435,
+   "lon": 25.348,
+   "name": "Flughafen Mykonos"
+  },
+  "LGNX": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 37.081,
+   "lon": 25.369,
+   "name": "Flughafen Naxos"
+  },
+  "LGKO": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 36.801,
+   "lon": 27.091,
+   "name": "Flughafen Kos"
+  },
+  "LGRP": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 36.405,
+   "lon": 28.086,
+   "name": "Flughafen Rhodos"
+  },
+  "LGIR": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 35.337,
+   "lon": 25.173,
+   "name": "Flughafen Heraklion"
+  },
+  "TLPL": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 13.743,
+   "lon": -60.948,
+   "name": "Flughafen Hewanorra (St. Lucia)"
+  },
+  "TFFF": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 14.591,
+   "lon": -61.003,
+   "name": "Flughafen Martinique"
+  },
+  "TAPA": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 17.135,
+   "lon": -61.797,
+   "name": "Flughafen Antigua"
+  },
+  "42060": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 16.428,
+   "lon": -63.21,
+   "z": 4.1,
+   "name": "Caribbean Valley"
+  },
+  "TNCM": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 18.041,
+   "lon": -63.109,
+   "name": "Flughafen Sint Maarten"
+  },
+  "TUPJ": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 18.445,
+   "lon": -64.543,
+   "name": "Flughafen Beef Island (BVI)"
+  },
+  "TIST": {
+   "src": "metar",
+   "cls": "C",
+   "lat": 18.336,
+   "lon": -64.98,
+   "name": "Flughafen St. Thomas"
+  },
+  "41056": {
+   "src": "ndbc",
+   "cls": "A",
+   "lat": 18.261,
+   "lon": -65.464,
+   "z": 4,
+   "name": "Vieques Island"
+  },
+  "C1300130": {
+   "src": "cmems",
+   "file": "IR_TS_MO_1300130",
+   "cls": "A",
+   "lat": 28.1844,
+   "lon": -15.8096,
+   "name": "Boje Gran Canaria (Puertos del Estado)"
+  },
+  "C1300131": {
+   "src": "cmems",
+   "file": "IR_TS_MO_1300131",
+   "cls": "A",
+   "lat": 27.9988,
+   "lon": -16.6057,
+   "name": "Boje Tenerife Sur (Puertos del Estado)"
+  },
+  "CLasPalmas": {
+   "src": "cmems",
+   "file": "IR_TS_MO_LasPalmas-coast-buoy",
+   "cls": "A",
+   "lat": 28.05,
+   "lon": -15.4,
+   "name": "Küstenboje Las Palmas Este"
+  },
+  "C6200087": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6200087",
+   "cls": "A",
+   "lat": 54.68333,
+   "lon": 6.78333,
+   "name": "Messplattform Deutsche Bucht (BSH)"
+  },
+  "C6202603": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6202603",
+   "cls": "A",
+   "lat": 54.17972,
+   "lon": 7.89111,
+   "name": "Wellenboje Helgoland Süd"
+  },
+  "C6201083": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6201083",
+   "cls": "A",
+   "lat": 53.835,
+   "lon": 8.16806,
+   "name": "Wellenboje Nordergründe"
+  },
+  "CNorderney": {
+   "src": "cmems",
+   "file": "NO_TS_MO_NorderneyBuoy",
+   "cls": "A",
+   "lat": 53.7495,
+   "lon": 7.11865,
+   "name": "Wellenboje Norderney"
+  },
+  "C6600366": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6600366",
+   "cls": "A",
+   "lat": 54.88433,
+   "lon": 13.85783,
+   "name": "Wellenboje Arkona"
+  },
+  "C6600024": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6600024",
+   "cls": "A",
+   "lat": 54.7,
+   "lon": 12.7,
+   "name": "Messstation Darßer Schwelle (BSH)"
+  },
+  "C6600367": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6600367",
+   "cls": "A",
+   "lat": 54.687,
+   "lon": 12.689,
+   "name": "Wellenboje Darßer Schwelle"
+  },
+  "C6200304": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6200304",
+   "cls": "A",
+   "lat": 51.103,
+   "lon": 1.8,
+   "name": "Sandettie (Copernicus)",
+   "z": 14,
+   "note": "Feuerschiff, Anemometer 14 m (wie NDBC)"
+  },
+  "C6200305": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6200305",
+   "cls": "A",
+   "lat": 50.4,
+   "lon": 0.0,
+   "name": "Greenwich (Copernicus)",
+   "z": 14,
+   "note": "Feuerschiff, Anemometer 14 m (wie NDBC)"
+  },
+  "C6200103": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6200103",
+   "cls": "A",
+   "lat": 49.9,
+   "lon": -2.9,
+   "name": "Channel Lightship (Copernicus)",
+   "z": 14,
+   "note": "Feuerschiff, Anemometer 14 m (wie NDBC)"
+  },
+  "C6200107": {
+   "src": "cmems",
+   "file": "NO_TS_MO_6200107",
+   "cls": "A",
+   "lat": 50.103,
+   "lon": -6.1,
+   "name": "Sevenstones (Copernicus)",
+   "z": 14,
+   "note": "Feuerschiff, Anemometer 14 m (wie NDBC)"
+  },
+  "C6200163": {
+   "src": "cmems",
+   "file": "GL_TS_MO_6200163",
+   "cls": "A",
+   "lat": 47.4888,
+   "lon": -8.4785,
+   "name": "Brittany (Copernicus)"
+  },
+  "C6100002": {
+   "src": "cmems",
+   "file": "GL_TS_MO_6100002",
+   "cls": "A",
+   "lat": 42.106,
+   "lon": 4.687,
+   "name": "Boje Golfe du Lion (Météo-France)"
+  },
+  "C6100001": {
+   "src": "cmems",
+   "file": "GL_TS_MO_6100001",
+   "cls": "A",
+   "lat": 43.36,
+   "lon": 7.83,
+   "name": "Boje Azur (Météo-France)"
+  },
+  "C6100430": {
+   "src": "cmems",
+   "file": "IR_TS_MO_6100430",
+   "cls": "A",
+   "lat": 39.5641,
+   "lon": 2.0972,
+   "name": "Boje Dragonera (Puertos del Estado)"
+  },
+  "C6100197": {
+   "src": "cmems",
+   "file": "IR_TS_MO_6100197",
+   "cls": "A",
+   "lat": 39.7106,
+   "lon": 4.4368,
+   "name": "Boje Mahón (Puertos del Estado)"
+  },
+  "C61499": {
+   "src": "cmems",
+   "file": "MO_TS_MO_61499",
+   "cls": "A",
+   "lat": 39.4989,
+   "lon": 2.70213,
+   "name": "Boje Bucht von Palma (SOCIB)"
+  },
+  "CHERAKLION": {
+   "src": "cmems",
+   "file": "MO_TS_MO_HERAKLION",
+   "cls": "A",
+   "lat": 35.4342,
+   "lon": 25.0792,
+   "name": "Boje Heraklion (HCMR)"
+  }
+ }
+}

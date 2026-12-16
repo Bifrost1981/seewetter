@@ -1,0 +1,40 @@
+# Holt stündlich die jüngsten Messwerte (Bojen, Feuerschiffe, Küsten- und Flughafenstationen)
+# und legt sie als messwerte.json auf den Zweig "daten". Der Zweig wird jedes Mal ohne Verlauf
+# überschrieben, das Repository wächst dadurch nicht. Die App liest die Datei über
+# https://raw.githubusercontent.com/Bifrost1981/seewetter/daten/messwerte.json
+name: Messwerte
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: messwerte
+  cancel-in-progress: true
+
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet netCDF4 numpy
+      - run: python tools/messwerte.py messwerte.json
+      - name: Auf Zweig "daten" ablegen (ohne Verlauf)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir /tmp/daten
+          cp messwerte.json /tmp/daten/
+          cd /tmp/daten
+          git init -q -b daten
+          git add messwerte.json
+          git -c user.name="seewetter-messwerte" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Messwerte $(date -u +%FT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" daten

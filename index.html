@@ -1048,6 +1048,7 @@ function render(){
     if(hz.length) h+=`<div class="tg">⚠︎ ${esc(hz.join(' · '))}</div>`;
     P.slice(0,AN.length>1?3:6).forEach(p=>{ h+=`<div class="ln"><span class="k">${esc(p.sh)}</span><span>💨 ${esc(windText(p,true))}${p.hs.length?`<br>🌊 ${esc(seaText(p,true))}`:''}</span></div>`; });
     { const kz=kuesteZeile(a.D.area.name,P[0]); if(kz) h+=`<div class="sm mut" style="margin:4px 0 0">⚓ ${esc(kz)}</div>`; }
+    { const mz=messZeile(a.D.area); if(mz) h+=`<div class="sm mut" style="margin:4px 0 0">📡 ${esc(mz)}</div>`; } // v2.6
     h+=`<div class="more"><button class="btn s" data-det="${k}">${OPEN.has(k)?'Details schließen ▴':'Modellvergleich & Details ▾'}</button></div>`;
     h+=`<div class="det" id="det-${k}" style="display:${OPEN.has(k)?'block':'none'}">${OPEN.has(k)?subDetail(a,k):''}</div></div>`;
   });
@@ -1080,7 +1081,7 @@ function render(){
     h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
   h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
   h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
-  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.5.1 – Web-App, offline nutzbar (Vorhersage wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.6 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Vorhersage wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
 
   $('#out').innerHTML=h; $('#intro').style.display='none';
   // Ereignisse
@@ -1280,19 +1281,46 @@ function saveCache(D){
   LS.set('cidx',idx);
 }
 function findRegion(id){ return REGIONS.find(r=>r.id===id); }
+/* v2.6: jüngste Messwerte (Bojen, Feuerschiffe, Küsten- und Flughafenstationen), stündlich von GitHub Actions bereitgestellt */
+const MESS_URL='https://raw.githubusercontent.com/Bifrost1981/seewetter/daten/messwerte.json';
+let MESS=LS.get('mess',null);
+async function holeMess(){
+  try{ const c=new AbortController(); const t=setTimeout(()=>c.abort(),4000);
+    const r=await fetch(MESS_URL,{signal:c.signal,cache:'no-cache'}); clearTimeout(t);
+    if(r.ok){ const j=await r.json(); if(j&&Array.isArray(j.stationen)){ MESS=j; LS.set('mess',j); } } }catch(e){}
+}
+function kmDist(a,b,c,d){ const r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.hypot(x,y)*6371; }
+function messZeile(area){
+  if(!MESS||!MESS.stationen||!area) return '';
+  const pick=key=>{ let best=null;
+    for(const s of MESS.stationen){
+      if(s[key]==null) continue;
+      const d=kmDist(area.lat,area.lon,s.lat,s.lon); if(d>35) continue;
+      const age=(Date.now()-Date.parse(s.zeit))/36e5; if(!(age<=6)) continue;
+      const score=d*(s.klasse==='A'?1:s.klasse==='B'?1.3:1.8)+age*3;
+      if(!best||score<best.score) best={s,d,age,score};
+    } return best; };
+  const ago=b=>b.age<1?`vor ${Math.max(1,Math.round(b.age*60))} min`:`vor ${Math.round(b.age)} h`;
+  const wo=b=>`${b.s.name}, ${Math.round(b.d)} km, ${ago(b)}`;
+  const W=pick('ws'), H=pick('hs'); const out=[];
+  if(W){ const s=W.s; out.push(`Wind ${s.wd!=null?dirName(s.wd)+' ':''}${Math.round(s.ws)} kn (${bft(s.ws)} Bft)${s.wg!=null?`, Böen ${Math.round(s.wg)} kn`:''}${H&&H.s===s&&s.hs!=null?` · See ${fmt1(s.hs)} m${s.tp!=null?' / '+fmt0(s.tp)+' s':''}`:''} (${wo(W)}${s.klasse==='C'?'; an Land, meist weniger Wind als auf See':''})`); }
+  if(H&&!(W&&H.s===W.s)){ const s=H.s; out.push(`See ${fmt1(s.hs)} m${s.tp!=null?' / '+fmt0(s.tp)+' s':''} (${wo(H)})`); }
+  return out.length?'Gemessen: '+out.join(' · '):'';
+}
 async function load(R,force){
   REGION=R; LS.set('region',R.id==='pos'?R:{id:R.id}); OFFLINE=false; OPEN.clear(); SNAPI=0;
   if(SYNMAP){ try{SYNMAP.remove();}catch(e){} SYNMAP=null; }
   try{ history.replaceState(null,'',R.id==='pos'?`#p${R.subs[0].lat.toFixed(3)}_${R.subs[0].lon.toFixed(3)}`:'#'+R.id); }catch(e){}
   $('#hTitle').textContent=R.name; $('#hSub').textContent='lädt…';
   const cached=LS.get(cacheKey(R),null);
-  if(cached && !force && (Date.now()-cached.fetched)<20*60*1000 && cached.subs && cached.subs[0] && cached.subs[0].times.length>=DAYS()*24){ cached.region=R; DATA=cached; render(); return; }
+  const messP=holeMess(); // v2.6: parallel zum Wetterabruf, höchstens 4 s
+  if(cached && !force && (Date.now()-cached.fetched)<20*60*1000 && cached.subs && cached.subs[0] && cached.subs[0].times.length>=DAYS()*24){ cached.region=R; DATA=cached; render(); messP.then(()=>{ if(DATA===cached) render(); }); return; }
   $('#intro').style.display='none';
   $('#out').innerHTML=`<div class="loading"><div class="spin"></div><div>Lade Druckfeld, Wetter-, Wellen- und Strömungsmodelle für ${R.subs.length} ${R.subs.length>1?'Teilgebiete':'Punkt'} …</div><div class="sm" id="prog"></div></div>`;
   try{ const D=await fetchRegion(R);
     // v2.4: ohne ein einziges Windmodell ist der Abruf gescheitert – nicht speichern, sonst geht der letzte gute Bericht verloren
     if(!D.subs.some(s=>s.wind&&Object.keys(s.wind).length)){ const m=[].concat(...D.subs.map(s=>s.status||[])).find(x=>x.k==='w'&&x.st==='err'); throw new Error('keine Windvorhersage abrufbar'+(m&&m.msg?' – '+m.msg:'')+(m&&/limit/i.test(m.msg||'')?' (Abruflimit von Open-Meteo, später erneut versuchen)':'')); }
-    DATA=D; saveCache(D); render(); }
+    await messP; DATA=D; saveCache(D); render(); }
   catch(e){
     if(cached){ cached.region=R; DATA=cached; OFFLINE=true; render(); }
     else $('#out').innerHTML=`<div class="card"><h2>Keine Daten</h2><p>Die Wetterdienste waren nicht erreichbar (${esc(e.message||e)}).</p><p class="mut sm">Internetverbindung prüfen. Falls die App als lokale Datei geöffnet ist und dein Browser Abrufe blockiert, die Seite über einen Webserver (z. B. GitHub Pages) öffnen.</p><button class="btn" id="bRetry">Erneut versuchen</button></div>`, $('#bRetry').onclick=()=>load(REGION,true);

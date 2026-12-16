@@ -6,6 +6,8 @@ Web-App für Segler: Wind, Böen und Seegang für 26 Reviere mit rund 200 Teilge
 
 Öffnen: https://bifrost1981.github.io/seewetter/ – am iPhone „Teilen → Zum Home-Bildschirm“. Ohne Netz startet die App weiter und zeigt den zuletzt geladenen Bericht. Für langsame Verbindungen gibt es unter Einstellungen einen Datensparmodus (48 h, ohne Ensemble und Strömung).
 
+Jedes Teilgebiet zeigt, wo vorhanden, die jüngste Messung einer Boje, eines Feuerschiffs oder einer Küsten- bzw. Flughafenstation im Umkreis von 35 km (höchstens 6 h alt). Die Messwerte holt stündlich der Workflow `.github/workflows/messwerte.yml` mit `tools/messwerte.py` und legt sie als `messwerte.json` auf den Zweig `daten` (ohne Verlauf, wird jedes Mal überschrieben).
+
 Geprüft in zwei Prüfwochen (November/Dezember 2026) und einer laufenden Winterbeobachtung gegen Bojen, Feuerschiffe, Küsten- und Flughafenstationen. Auf offener See liegt der Konsens im Mittel 2,3–3,0 kn neben der Messung.
 
 ## Daten und Lizenzen
@@ -13,3 +15,4 @@ Geprüft in zwei Prüfwochen (November/Dezember 2026) und einer laufenden Winter
 - Wetter-, Wellen-, Strömungs- und Ensembledaten: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo und ECCC. Nur nicht-kommerzielle Nutzung im Rahmen der freien Open-Meteo-Kontingente.
 - Küstenlinien: Natural Earth (gemeinfrei), über world-atlas (jsDelivr).
 - Kartenauswahl: Leaflet (BSD-2), Esri World Ocean Base, OpenSeaMap (CC BY-SA).
+- Messwerte: NOAA National Data Buoy Center, Deutscher Wetterdienst (Open Data), Copernicus Marine In Situ TAC, METAR über aviationweather.gov (NOAA).
