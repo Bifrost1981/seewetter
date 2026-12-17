@@ -6,7 +6,7 @@ Web-App für Segler: Wind, Böen und Seegang für 26 Reviere mit rund 200 Teilge
 
 Öffnen: https://bifrost1981.github.io/seewetter/ – am iPhone „Teilen → Zum Home-Bildschirm“. Ohne Netz startet die App weiter und zeigt den zuletzt geladenen Bericht. Für langsame Verbindungen gibt es unter Einstellungen einen Datensparmodus (48 h, ohne Ensemble und Strömung).
 
-Jedes Teilgebiet zeigt, wo vorhanden, die jüngste Messung einer Boje, eines Feuerschiffs oder einer Küsten- bzw. Flughafenstation im Umkreis von 35 km (höchstens 6 h alt). Die Messwerte holt der Workflow (angesetzt dreimal je Stunde, weil GitHub geplante Läufe oft auslässt) `.github/workflows/messwerte.yml` mit `tools/messwerte.py` und legt sie als `messwerte.json` auf den Zweig `daten` (ohne Verlauf, wird jedes Mal überschrieben).
+Jedes Teilgebiet zeigt, wo vorhanden, die jüngste Messung einer Boje, eines Feuerschiffs oder einer Küsten- bzw. Flughafenstation im Umkreis von 35 km (höchstens 6 h alt). Die Messwerte holt der Workflow (jeder Lauf stößt nach 30 min Wartezeit in der Umgebung `takt` den nächsten an, weil GitHub geplante Läufe oft auslässt; stündlicher Zeitplan als Reserve) `.github/workflows/messwerte.yml` mit `tools/messwerte.py` und legt sie als `messwerte.json` auf den Zweig `daten` (ohne Verlauf, wird jedes Mal überschrieben).
 
 Die Wellenperiode im Bericht ist die Peakperiode aus ECMWF WAM – dieselbe Größe, die Bojen messen. Im Winter (9.–16.12.2026, 15 Bojen) lag sie im Mittel 1,2 s neben der Messung; die bis Version 2.6 gezeigte mittlere Dünungsperiode lag 2,1 s daneben und war meist zu kurz. Die Dünung bekommt eine eigene Periode nur, wenn die Peakperiode zur Windsee gehört.
 

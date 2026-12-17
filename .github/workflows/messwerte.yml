@@ -1,23 +1,46 @@
-# Holt stündlich die jüngsten Messwerte (Bojen, Feuerschiffe, Küsten- und Flughafenstationen)
+# Holt die jüngsten Messwerte (Bojen, Feuerschiffe, Küsten- und Flughafenstationen)
 # und legt sie als messwerte.json auf den Zweig "daten". Der Zweig wird jedes Mal ohne Verlauf
 # überschrieben, das Repository wächst dadurch nicht. Die App liest die Datei über
 # https://raw.githubusercontent.com/Bifrost1981/seewetter/daten/messwerte.json
+#
+# Takt: GitHub lässt geplante Läufe oft tagelang aus. Deshalb stößt jeder Lauf am Ende den
+# nächsten an (workflow_dispatch mit takt=1). Ein solcher Lauf wartet zuerst in der Umgebung
+# "takt" (Settings › Environments › takt › Wait timer, 30 min); das Warten belegt keinen Runner.
+# Der stündliche Zeitplan ist nur die Reserve, falls die Kette einmal abreißt.
+# Schutz: Hat ein takt-Lauf nicht mindestens 15 min gewartet (Umgebung fehlt oder ohne
+# Wartezeit), stößt er keinen weiteren an. So kann keine Dauerschleife entstehen.
 name: Messwerte
 
 on:
   schedule:
-    - cron: "8,28,48 * * * *"   # GitHub laesst geplante Laeufe oft ausfallen; dreimal je Stunde ergibt meist mindestens einen
-  workflow_dispatch: {}
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      takt:
+        description: "1 = von der Kette angestoßen (wartet zuerst in der Umgebung takt)"
+        required: false
+        default: "0"
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: messwerte
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  warten:
+    if: github.event_name == 'workflow_dispatch' && inputs.takt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: takt
+    steps:
+      - run: echo "Wartezeit vorbei"
+
   holen:
+    needs: warten
+    if: ${{ !cancelled() && (needs.warten.result == 'success' || needs.warten.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,3 +61,17 @@ jobs:
           git add messwerte.json
           git -c user.name="seewetter-messwerte" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Messwerte $(date -u +%FT%H:%MZ)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" daten
+      - name: Nächsten Lauf anstoßen
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAKT: ${{ inputs.takt }}
+        run: |
+          erstellt=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" --jq .created_at)
+          gewartet=$(( ( $(date -u +%s) - $(date -u -d "$erstellt" +%s) ) / 60 ))
+          echo "Lauf angelegt vor ${gewartet} min"
+          if [ "$TAKT" = "1" ] && [ "$gewartet" -lt 15 ]; then
+            echo "::warning::Keine Wartezeit erkannt (Umgebung takt fehlt oder ohne Wait timer). Kette angehalten, nur der stündliche Zeitplan läuft."
+            exit 0
+          fi
+          gh workflow run messwerte.yml --repo "${GITHUB_REPOSITORY}" --ref main -f takt=1
