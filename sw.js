@@ -2,7 +2,7 @@
 // App-Dateien: zuerst Netz (neue Versionen kommen sofort an), ohne Netz aus dem Cache.
 // Bibliotheken und Küstenlinien von CDNs: zuerst Cache (ändern sich nicht, sparen Datenvolumen an Bord).
 // Wetterdaten (Open-Meteo) und Kartenkacheln gehen unverändert ans Netz; den letzten Bericht hält die App selbst.
-const VERSION = "seewetter-v2.6";
+const VERSION = "seewetter-v2.7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const CDN = "seewetter-cdn";
 const CDN_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net"];

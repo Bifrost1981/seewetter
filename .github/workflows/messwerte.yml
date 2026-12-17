@@ -6,7 +6,7 @@ name: Messwerte
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "8,28,48 * * * *"   # GitHub laesst geplante Laeufe oft ausfallen; dreimal je Stunde ergibt meist mindestens einen
   workflow_dispatch: {}
 
 permissions:

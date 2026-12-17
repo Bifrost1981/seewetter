@@ -229,7 +229,7 @@ const WAVE_MODELS = {
   ncep_gfswave025:  {name:'NOAA GFS-Wave', short:'GFS-W', prov:'NOAA / NCEP', res:'~25 km', color:'#FFB74D'}
 };
 const WIND_VARS = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation,visibility,cape,temperature_2m';
-const WAVE_VARS = 'wave_height,wave_direction,wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period';
+const WAVE_VARS = 'wave_height,wave_direction,wave_period,wave_peak_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period';
 const CUR_VARS  = 'ocean_current_velocity,ocean_current_direction,sea_surface_temperature,sea_level_height_msl';
 
 /* ============================================================
@@ -587,6 +587,8 @@ function processSub(area,res){
       const m={hs:align(x.r,'wave_height'), hd:align(x.r,'wave_direction'), tp:align(x.r,'wave_period'),
                wwh:align(x.r,'wind_wave_height'), wwd:align(x.r,'wind_wave_direction'), wwp:align(x.r,'wind_wave_period'),
                swh:align(x.r,'swell_wave_height'), swd:align(x.r,'swell_wave_direction'), swp:align(x.r,'swell_wave_period')};
+      /* v2.7 (O6): Peakperiode, wo das Modell sie liefert (EC-WAM). Bojen messen die Peakperiode; Winter 9.–16.12.: MAE 1,2 s statt 2,1 s (Dünung MFWAM, mittlere Periode) */
+      const tpk=align(x.r,'wave_peak_period'); if(cnt(tpk)>=4){ m.tpk=tpk; m.peak=true; }
       if(cnt(m.hs)<4){ D.status.push({k:'v',id:x.id,st:'nodata',msg:'keine Daten (außerhalb des Modellgebiets oder zu nah an Land)'}); return; }
       D.wave[x.id]=m; D.status.push({k:'v',id:x.id,st:'ok',msg:''});
     } else if(x.k==='c'){
@@ -867,6 +869,7 @@ function summarize(D,C){
     const gs=sl(C.wg).filter(x=>x!=null); const gm=gs.length?Math.max(...gs):-1;
     let gAll=-1,gWho=''; C.ids.forEach(id=>sl(D.wind[id].wg).forEach(g=>{ if(g!=null&&g>gAll){gAll=g;gWho=WIND_MODELS[id].short;} }));
     const conf=C.blo?confidenceBand(sl(C.blo), sl(C.bhi)):confidence(sl(C.spr), sl(C.ws)); const hs=sl(C.hs).filter(x=>x!=null);
+    let tpk=null; { const pm=['ecmwf_wam'].find(id=>D.wave[id]&&D.wave[id].peak); if(pm){ const t=sl(D.wave[pm].tpk).filter(x=>x!=null); if(t.length) tpk=median(t); } }
     let sw=null; if(C.swSrc){ const m=D.wave[C.swSrc]; const h=sl(m.swh).filter(x=>x!=null); if(h.length) sw={h:h.reduce((x,y)=>x+y,0)/h.length, d:vecMean(sl(m.swd),sl(m.swh)).d, p:median(sl(m.swp))}; }
     const hz=[];
     if(gm>=41||wmax>=34) hz.push(['r','Sturm (Bft 8+) möglich']); else if(wmax>=22){ hz.push(['r','Starkwind (Bft 6+)']); if(wmax>=29) hz.push(['y','Sturm (Bft 8) nicht ausgeschlossen']); /* v2.3: ab 29 kn inkl. Zuschlag (= 28 kn Modellkonsens); Pruefwochen: Bft-8-Stunden an Bojen 71 -> 84 % erkannt */ } else { if(wmax>=20) hz.push(['y','Starkwind (Bft 6) nicht ausgeschlossen']); /* v2.4: Bojen-Stunden mit Bft 6 erkannt 60–72 % -> 75–87 % */ if(gm>=28) hz.push(['y','Böen Bft 7+']); }
@@ -876,7 +879,7 @@ function summarize(D,C){
     let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',`rascher Druckfall (${fmt1(-pf)} hPa/3 h)`]);
     const bh=C.bhi?sl(C.bhi).filter(x=>x!=null):[]; const bhiMax=bh.length?Math.max(...bh):null; // v2.4: Obergrenze des Bands für „in Spitzen“
     let e6=null; if(D.ens){ const pr=sl(D.ens.pr6).filter(x=>x!=null); if(pr.length) e6=Math.max(...pr); }
-    P.push({q,lab,sh,when,a,b,wmin,wmax,dm,trend,gm,gAll,gWho,conf,hs,sw,hz,e6,bhiMax,t0:D.times[a],t1:D.times[b-1]});
+    P.push({q,lab,sh,when,a,b,wmin,wmax,dm,trend,gm,gAll,gWho,conf,hs,sw,tpk,hz,e6,bhiMax,t0:D.times[a],t1:D.times[b-1]});
   });
   return P;
 }
@@ -907,9 +910,12 @@ function windText(p,short){
 function seaText(p,short){
   if(!p.hs.length) return ''; const h0=Math.min(...p.hs), h1=Math.max(...p.hs);
   let s=`${short?'':'Seegang '}${fmt1(h0)}${Math.abs(h1-h0)>=0.15?'–'+fmt1(h1):''} m${short?'':' ('+DOUG_DE[douglas(h1)]+')'}`;
-  if(p.sw && p.sw.h>=0.3) s+=`, Dünung ${dirName(p.sw.d)} ${fmt1(p.sw.h)} m/${fmt0(p.sw.p)} s`;
+  if(p.tpk!=null) s+=`, Periode ${fmt0(p.tpk)} s`; // v2.7: Peakperiode (wie an Bojen gemessen)
+  if(p.sw && p.sw.h>=0.3) s+=', '+swTxt(p);
   return s;
 }
+/* v2.7: Dünungsperiode nur, wenn die Peakperiode zur Windsee gehört (Dünung deutlich länger) */
+function swTxt(p){ const sp=p.sw.p!=null&&(p.tpk==null||p.sw.p>p.tpk+2); return `Dünung ${dirName(p.sw.d)} ${fmt1(p.sw.h)} m${sp?'/'+fmt0(p.sw.p)+' s':''}`; }
 
 /* ============================================================
    Diagramm (SVG)
@@ -1020,7 +1026,7 @@ function render(){
       h+=`<div class="per"><div class="h">${p0.lab} <span class="mut">${tLabel(p0.t0)} – ${tLabel(p0.t1)}</span>${conf?`<span class="pill p-${conf}" style="margin-left:auto">Sicherheit ${conf}</span>`:''}</div>`;
       h+=`<p>💨 ${ps.length>1?'Revierweit ':''}${dm.r<0.45?'unterschiedliche Richtungen':dirName(dm.d)} ${bft(wmin)===bft(wmax)?bft(wmin):bft(wmin)+'–'+bft(wmax)} Bft (${Math.round(wmin)}–${Math.round(wmax)} kn)${gMax.p.gm>0?`, Böen bis ${Math.round(gMax.p.gm)} kn`:''}</p>`;
       if(ps.length>1) h+=`<p class="sm">Am stärksten: <b>${esc(strong.a.D.area.name)}</b> (bis ${Math.round(strong.p.wmax)} kn${gMax===strong?'':`; höchste Böen ${esc(gMax.a.D.area.name)}`}) · am schwächsten: ${esc(weak.a.D.area.name)} (bis ${Math.round(weak.p.wmax)} kn)</p>`;
-      if(hsAll.length) h+=`<p>🌊 Seegang ${fmt1(Math.min(...hsAll))}–${fmt1(Math.max(...hsAll))} m${ps.length>1&&hsTop?`, am höchsten ${esc(hsTop.a.D.area.name)}`:''}${p0.sw&&p0.sw.h>=0.3?` · Dünung ${dirName(p0.sw.d)} ${fmt1(p0.sw.h)} m/${fmt0(p0.sw.p)} s`:''}</p>`;
+      if(hsAll.length) h+=`<p>🌊 Seegang ${fmt1(Math.min(...hsAll))}–${fmt1(Math.max(...hsAll))} m${ps.length>1&&hsTop?`, am höchsten ${esc(hsTop.a.D.area.name)}`:''}${hsTop&&hsTop.p.tpk!=null?` · Periode ${fmt0(hsTop.p.tpk)} s`:''}${(()=>{ const pt=(hsTop||ps[0]).p; return pt.sw&&pt.sw.h>=0.3?' · '+swTxt(pt):''; })()}</p>`;
       h+=`</div>`;
     }
     h+=`<div class="btnrow" style="margin-top:8px"><button class="btn s" id="bCopy">Bericht als Text kopieren</button></div><div class="sm mut" id="copyMsg"></div>`;
@@ -1081,7 +1087,7 @@ function render(){
     h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
   h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
   h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
-  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.6 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Vorhersage wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.7 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
 
   $('#out').innerHTML=h; $('#intro').style.display='none';
   // Ereignisse
@@ -1114,11 +1120,11 @@ function subDetail(a,k){
     h+=`<h3>🌊 Seegang <span class="mut sm">(signifikante Wellenhöhe, m)</span></h3><div class="legend" id="lgV-${k}"></div><div id="chV-${k}"></div><div class="tw"><table class="g">${headRows(D.times,ci,'Modell',D.tz)}<tbody>`;
     h+=`<tr class="cons"><td class="lab">Konsens</td>${ci.map((i,kk)=>wcell(C.hs[i],null,null,dayCls(D.times,ci,kk))).join('')}</tr>`;
     let f=true; Object.keys(D.wave).forEach(id=>{ if(S.hidden['v_'+id]) return; const m=D.wave[id], M=WAVE_MODELS[id];
-      h+=`<tr class="${f?'sep':''}"><td class="lab" style="color:${M.color}" title="${esc(M.name)}">${esc(M.short)}</td>${ci.map((i,kk)=>wcell(m.hs[i],m.hd[i],m.tp[i],dayCls(D.times,ci,kk))).join('')}</tr>`; f=false; });
+      h+=`<tr class="${f?'sep':''}"><td class="lab" style="color:${M.color}" title="${esc(M.name)}">${esc(M.short)}</td>${ci.map((i,kk)=>wcell(m.hs[i],m.hd[i],(m.peak?m.tpk:m.tp)[i],dayCls(D.times,ci,kk))).join('')}</tr>`; f=false; });
     if(C.swSrc){ const m=D.wave[C.swSrc];
       h+=`<tr class="sep"><td class="lab">Dünung</td>${ci.map((i,kk)=>wcell(m.swh[i],m.swd[i],m.swp[i],dayCls(D.times,ci,kk))).join('')}</tr>`;
       h+=`<tr><td class="lab">Windsee</td>${ci.map((i,kk)=>wcell(m.wwh[i],m.wwd[i],m.wwp[i],dayCls(D.times,ci,kk))).join('')}</tr>`; }
-    h+=`</tbody></table></div><p class="sm mut" style="margin:6px 0 0">Dünung/Windsee aus ${C.swSrc?esc(WAVE_MODELS[C.swSrc].name):'–'}. Einzelwellen können etwa doppelt so hoch sein wie die signifikante Wellenhöhe.</p>`;
+    h+=`</tbody></table></div><p class="sm mut" style="margin:6px 0 0">Dünung/Windsee aus ${C.swSrc?esc(WAVE_MODELS[C.swSrc].name):'–'}. Periode: ${Object.keys(D.wave).filter(id=>D.wave[id].peak).map(id=>esc(WAVE_MODELS[id].short)).join(', ')||'–'} Peakperiode wie an Bojen gemessen, übrige Modelle mittlere Periode (meist 1–2 s kürzer). Einzelwellen können etwa doppelt so hoch sein wie die signifikante Wellenhöhe.</p>`;
   }
   h+=`<h3>🧪 Luftdruck <span class="mut sm">(hPa)</span></h3><div id="chP-${k}"></div>`;
   let pf=0,pt=''; for(let i=3;i<C.p.length&&i<48;i++){ if(C.p[i]!=null&&C.p[i-3]!=null&&C.p[i]-C.p[i-3]<pf){pf=C.p[i]-C.p[i-3];pt=D.times[i];} }
