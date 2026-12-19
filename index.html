@@ -891,6 +891,22 @@ const KUESTE_MEDIAN=0.67;
 const KUESTE={"Antigua": {"ort": "Flughafen Antigua", "km": 16, "f": 0.75}, "Britische Jungferninseln": {"ort": "Flughafen Beef Island", "km": 8, "f": 0.66}, "Bucht von Palma": {"ort": "Flughafen Palma", "km": 14, "f": 0.62}, "Côte d’Azur": {"ort": "Flughafen Nizza", "km": 30, "f": 0.57, "r": [0.56, 0.86]}, "Dodekanes Nord (Leros – Kos)": {"ort": "Flughafen Kos", "km": 28, "f": 0.66, "sek": {"SW": 0.4}}, "Fehmarnbelt": {"ort": "DWD-Station Fehmarn", "km": 9, "f": 0.8, "sek": {"SW": 0.55, "S": 0.62, "W": 1.03, "NW": 0.98, "N": 1.1, "NO": 1.19}}, "Fuerteventura Ost (Gran Tarajal)": {"ort": "Flughafen Fuerteventura", "km": 27, "f": 0.7}, "Helgoland": {"ort": "DWD-Station Helgoland", "km": 3, "f": 0.8}, "Hyères": {"ort": "Flughafen Hyères", "km": 20, "f": 0.43, "sek": {"SW": 0.25}}, "Kieler Bucht": {"ort": "Flugplatz Kiel-Holtenau", "km": 25, "f": 0.5}, "Korsika West (Ajaccio)": {"ort": "Flughafen Ajaccio", "km": 23, "f": 0.41, "sek": {"NW": 0.25}, "r": [0.4, 0.55]}, "Kykladen Nord (Mykonos – Tinos)": {"ort": "Flughafen Mykonos", "km": 11, "f": 0.74}, "La Palma Ost (Santa Cruz)": {"ort": "Flughafen La Palma", "km": 6, "f": 0.67}, "Lanzarote Ost (Arrecife / Puerto Calero)": {"ort": "Flughafen Lanzarote", "km": 6, "f": 0.74}, "Marseille": {"ort": "Flughafen Marseille", "km": 27, "f": 0.57, "r": [0.55, 0.65]}, "Menorca Süd": {"ort": "Flughafen Menorca", "km": 12, "f": 0.67, "sek": {"NW": 0.44}}, "Ostfriesische Inseln": {"ort": "DWD-Station Norderney", "km": 10, "f": 0.58, "sek": {"NW": 0.75, "NO": 0.89}}, "Rügen / Arkona": {"ort": "DWD-Station Kap Arkona", "km": 33, "f": 0.7, "sek": {"N": 0.48}}, "Sint Maarten": {"ort": "Flughafen Sint Maarten", "km": 1, "f": 0.67, "sek": {"SO": 0.82}}, "St. Lucia": {"ort": "Flughafen Hewanorra (Südspitze)", "km": 28, "f": 1.42}, "US-Jungferninseln": {"ort": "Flughafen St. Thomas", "km": 9, "f": 0.67, "sek": {"SO": 0.89}}};
 const SEK8=['N','NO','O','SO','S','SW','W','NW'];
 const DUESE={"Teneriffa Süd (Los Cristianos)":{ort:"Flughafen Teneriffa Süd",km:23,lage:"an der Südostspitze",add:[2,4]}}; // v2.4: Flughafen maß 2,8–4,5 kn mehr als vorhergesagt
+/* v2.8 (O5): Winddrehung aus dem Konsens. Prüfzeiträume 11/2026–12/2026, Stationen auf See: von den angekündigten
+   Drehungen (≥ 45° in 6 h bei ≥ 10 kn) traten 81 % (3–48 h) bzw. 74 % (48–90 h) innerhalb ± 6 h ein, Zeitfehler im Mittel 2 h;
+   rund die Hälfte aller gemessenen Drehungen war nicht angekündigt. Fronten (Drehung + Drucktrog) nur ~50 % → nicht angezeigt. */
+const DREH={grad:45,kn:10,w:3,bis:90};
+function drehungen(D,C){
+  const n=Math.min(D.times.length, DREH.bis+DREH.w+1), ev=[];
+  for(let i=DREH.w;i<n-DREH.w;i++){
+    const a=C.wd[i-DREH.w], b=C.wd[i+DREH.w]; if(a==null||b==null) continue;
+    const d=((b-a+540)%360)-180; const w=[C.ws[i-DREH.w],C.ws[i],C.ws[i+DREH.w]].filter(x=>x!=null);
+    if(Math.abs(d)>=DREH.grad && w.length && Math.max(...w)>=DREH.kn) ev.push({i,d,a,b});
+  }
+  ev.sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)); const keep=[]; ev.forEach(e=>{ if(keep.every(k=>Math.abs(k.i-e.i)>12)) keep.push(e); });
+  return keep.sort((x,y)=>x.i-y.i).slice(0,3);
+}
+function drehZeile(D,C){ const ev=drehungen(D,C); if(!ev.length) return '';
+  return 'Winddrehung '+ev.map(e=>`${dirName(e.a)} → ${dirName(e.b)}${Math.abs(e.d)>135?'':e.d>0?' (rechtsdrehend)':' (rückdrehend)'} gegen ${dayLabel(D.times[e.i])} ${+D.times[e.i].slice(11,13)} Uhr ± ${e.i<48?2:3} h`).join('; '); }
 function kuesteZeile(name,p){ const d=DUESE[name]; if(d&&p&&p.wmax>=5){ return `An der Düse ${d.lage} eher ${Math.round(p.wmin+d.add[0])}–${Math.round(p.wmax+d.add[1])} kn (${p.sh}). Prüfzeiträume 11/2026–12/2026: ${d.ort} (${d.km} km) maß im Mittel ${d.add[0]}–${d.add[1]} kn mehr als vorhergesagt.`; }
   const k=KUESTE[name]; if(!k||!p||p.wmax<8) return ''; // v2.3: Faktoren gelten erst ab 8 kn (bei Schwachwind bestimmen Seewind und Thermik die Küste)
   let f=k.f, sk='', r=null; if(k.sek&&p.dm&&p.dm.r>=0.45){ const s=SEK8[Math.round((((p.dm.d%360)+360)%360)/45)%8]; if(k.sek[s]!=null){ f=k.sek[s]; sk=` bei ${s}-Wind`; } }
@@ -1053,11 +1069,13 @@ function render(){
     h+=`<div class="sm mut">${fmtCoord(a.D.area.lat,true)} ${fmtCoord(a.D.area.lon,false)}${stag?' · Revier-Typ: '+esc(stag.label):''}</div>`;
     if(hz.length) h+=`<div class="tg">⚠︎ ${esc(hz.join(' · '))}</div>`;
     P.slice(0,AN.length>1?3:6).forEach(p=>{ h+=`<div class="ln"><span class="k">${esc(p.sh)}</span><span>💨 ${esc(windText(p,true))}${p.hs.length?`<br>🌊 ${esc(seaText(p,true))}`:''}</span></div>`; });
+    { const dz=drehZeile(a.D,a.C); if(dz) h+=`<div class="sm" style="margin:4px 0 0">↻ ${esc(dz)}</div>`; } // v2.8
     { const kz=kuesteZeile(a.D.area.name,P[0]); if(kz) h+=`<div class="sm mut" style="margin:4px 0 0">⚓ ${esc(kz)}</div>`; }
     { const mz=messZeile(a.D.area); if(mz) h+=`<div class="sm mut" style="margin:4px 0 0">📡 ${esc(mz)}</div>`; } // v2.6
     h+=`<div class="more"><button class="btn s" data-det="${k}">${OPEN.has(k)?'Details schließen ▴':'Modellvergleich & Details ▾'}</button></div>`;
     h+=`<div class="det" id="det-${k}" style="display:${OPEN.has(k)?'block':'none'}">${OPEN.has(k)?subDetail(a,k):''}</div></div>`;
   });
+  h+=`<p class="sm mut" style="margin:8px 0 0">↻ Winddrehung: Der Konsens dreht innerhalb von 6 h um mindestens 45° bei mindestens 10 kn. In den Prüfzeiträumen (Nov./Dez. 2026) traten etwa 4 von 5 angekündigten Drehungen ein, im Mittel auf 2 h genau. Rund die Hälfte aller Drehungen kam aber ohne Ankündigung – fehlt der Hinweis, ist eine Drehung nicht ausgeschlossen.</p>`;
   h+=`<p class="sm mut" style="margin:8px 0 0">⚓ Alle Werte gelten für offenes Wasser. In zwei Prüfwochen (Nov./Dez. 2026) maßen Küstenflughäfen im Mittel nur ${Math.round(KUESTE_MEDIAN*100)} % des vorhergesagten Seewinds – in geschützten Häfen und Buchten deutlich weniger Wind erwarten, an Kaps und in Düsen auch mehr.</p>`;
   { const EH={kanaren:'kanaren','w-ostsee':'ostsee',ostsee:'ostsee'}[DATA.region.id]; // v2.5.1: Verbindung zu EuroHelm (O2)
     if(EH) h+=`<p class="sm" style="margin:6px 0 0"><a href="https://bifrost1981.github.io/eurohelm/?revier=${EH}" target="_blank" rel="noopener">🧭 Seekarte dieses Reviers in EuroHelm öffnen</a> <span class="mut">(Prototyp, nicht zur Navigation)</span></p>`; }
@@ -1087,7 +1105,7 @@ function render(){
     h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
   h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
   h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
-  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.7 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.8 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Hinweis auf Winddrehungen seit 2.8. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
 
   $('#out').innerHTML=h; $('#intro').style.display='none';
   // Ereignisse
@@ -1268,7 +1286,7 @@ function drawSynMap(){
 function copyReport(AN,T){
   const R=DATA.region; let s=`SEEWETTER ${R.name}\nStand ${new Date(DATA.fetched).toLocaleString('de-DE')} · Konsens mehrerer Modelle (Open-Meteo)\n\n`;
   if(SYN){ s+=`GROSSWETTERLAGE${SYN.regime?': '+SYN.regime.n:''}\n${SYN.text.join(' ')}\n\n`; }
-  AN.forEach(a=>{ s+=`${a.D.area.name.toUpperCase()}\n`; a.P.slice(0,3).forEach(p=>{ s+=`  ${p.lab}${p.conf?' ('+p.conf+')':''}: ${windText(p,true)}${p.hs.length?'; '+seaText(p,true):''}${p.hz.length?' ! '+p.hz.map(z=>z[1]).join(', '):''}\n`; }); s+='\n'; });
+  AN.forEach(a=>{ s+=`${a.D.area.name.toUpperCase()}\n`; a.P.slice(0,3).forEach(p=>{ s+=`  ${p.lab}${p.conf?' ('+p.conf+')':''}: ${windText(p,true)}${p.hs.length?'; '+seaText(p,true):''}${p.hz.length?' ! '+p.hz.map(z=>z[1]).join(', '):''}\n`; }); { const dz=drehZeile(a.D,a.C); if(dz) s+=`  ${dz}\n`; } s+='\n'; });
   s+=`Amtlich prüfen: ${(T.src||[]).map(k=>L[k]).filter(x=>x&&x.o).map(x=>x.n).join(', ')||'Hochseebericht METAREA'}\n`;
   const msg=$('#copyMsg');
   const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=s; ta.style.cssText='width:100%;height:200px;margin-top:8px;background:#0f2438;color:#e6eef6;border:1px solid #22425f;border-radius:8px'; msg.innerHTML='Text unten markieren und kopieren:'; msg.appendChild(ta); ta.select(); };

@@ -10,6 +10,8 @@ Jedes Teilgebiet zeigt, wo vorhanden, die jüngste Messung einer Boje, eines Feu
 
 Die Wellenperiode im Bericht ist die Peakperiode aus ECMWF WAM – dieselbe Größe, die Bojen messen. Im Winter (9.–16.12.2026, 15 Bojen) lag sie im Mittel 1,2 s neben der Messung; die bis Version 2.6 gezeigte mittlere Dünungsperiode lag 2,1 s daneben und war meist zu kurz. Die Dünung bekommt eine eigene Periode nur, wenn die Peakperiode zur Windsee gehört.
 
+Seit Version 2.8 nennt jedes Teilgebiet angekündigte Winddrehungen (der Konsens dreht innerhalb von 6 h um mindestens 45° bei mindestens 10 kn), z. B. „Winddrehung SW → NW (rechtsdrehend) gegen So 20.12. 15 Uhr ± 2 h“. Geprüft an den Stationen auf See (Nov./Dez. 2026): 81 % der angekündigten Drehungen traten bei 3–48 h Vorlauf ein, 74 % bei 2–4 Tagen, im Mittel auf 2 h genau; rund die Hälfte aller Drehungen war nicht angekündigt. Fronten (Drehung plus Drucktrog) trafen nur in etwa jedem zweiten Fall zu und werden deshalb nicht angezeigt.
+
 Geprüft in zwei Prüfwochen (November/Dezember 2026) und einer laufenden Winterbeobachtung gegen Bojen, Feuerschiffe, Küsten- und Flughafenstationen. Auf offener See liegt der Konsens im Mittel 2,3–3,0 kn neben der Messung.
 
 ## Daten und Lizenzen
