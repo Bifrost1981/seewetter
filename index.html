@@ -1105,7 +1105,7 @@ function render(){
     h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
   h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
   h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
-  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.8 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Hinweis auf Winddrehungen seit 2.8. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.8.1 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Hinweis auf Winddrehungen seit 2.8. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
 
   $('#out').innerHTML=h; $('#intro').style.display='none';
   // Ereignisse
@@ -1185,16 +1185,35 @@ function topoDecode(topo){
   const rings=[]; const walk=g=>{ if(g.type==='GeometryCollection') g.geometries.forEach(walk); else if(g.type==='Polygon') g.arcs.forEach(r=>rings.push(ring(r))); else if(g.type==='MultiPolygon') g.arcs.forEach(p=>p.forEach(r=>rings.push(ring(r)))); };
   Object.values(topo.objects).forEach(walk); return rings;
 }
+/* v2.8.1: Landflächen erst an der Datumsgrenze „entfalten“ (Sprung um 360° → stetige Längen), dann auf den Kartenausschnitt
+   zuschneiden (Sutherland–Hodgman). Sonst zog der Ring Eurasiens, der bei 180° geteilt ist, quer über die Karte ein Band
+   im hohen Norden (Nordskandinavien, gemeldet 27.12.2026). */
+function clipRing(r,x0,x1,y0,y1){
+  const edges=[[p=>p[0]>=x0,(a,b)=>[x0,a[1]+(b[1]-a[1])*(x0-a[0])/(b[0]-a[0])]],[p=>p[0]<=x1,(a,b)=>[x1,a[1]+(b[1]-a[1])*(x1-a[0])/(b[0]-a[0])]],
+               [p=>p[1]>=y0,(a,b)=>[a[0]+(b[0]-a[0])*(y0-a[1])/(b[1]-a[1]),y0]],[p=>p[1]<=y1,(a,b)=>[a[0]+(b[0]-a[0])*(y1-a[1])/(b[1]-a[1]),y1]]];
+  let out=r;
+  for(const [inside,cut] of edges){ const inp=out; out=[]; if(!inp.length) break;
+    for(let i=0;i<inp.length;i++){ const cur=inp[i], prev=inp[(i+inp.length-1)%inp.length]; const ci=inside(cur), pi=inside(prev);
+      if(ci){ if(!pi) out.push(cut(prev,cur)); out.push(cur); } else if(pi) out.push(cut(prev,cur)); } }
+  return out;
+}
 function landFor(id,box){
-  const key='land:'+id+':'+box.join(','); const c=LS.get(key,null); if(c) return Promise.resolve(c);
+  const key='land2:'+id+':'+box.join(','); const c=LS.get(key,null); if(c) return Promise.resolve(c);
   if(!LANDP) LANDP=fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(topoDecode).catch(e=>{ LANDP=null; throw e; });
   return LANDP.then(rings=>{
     const [la0,la1,lo0,lo1]=box, m=3, out=[];
-    rings.forEach(r=>{ let a=1e9,b=-1e9,c2=1e9,d=-1e9; for(const p of r){ if(p[1]<a)a=p[1]; if(p[1]>b)b=p[1]; if(p[0]<c2)c2=p[0]; if(p[0]>d)d=p[0]; }
-      if(b<la0-m||a>la1+m||d<lo0-m||c2>lo1+m) return;
-      const s=[]; let lp=null; for(const p of r){ if(!lp||Math.abs(p[0]-lp[0])+Math.abs(p[1]-lp[1])>0.08){ s.push([Math.round(p[0]*100)/100,Math.round(p[1]*100)/100]); lp=p; } }
-      if(s.length>2) out.push(s); });
-    try{ Object.keys(localStorage).filter(k=>k.startsWith('sw:land:')).slice(0,-4).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+    rings.forEach(r0=>{
+      // Längen stetig machen; bei Bedarf den ganzen Ring um 360° verschieben, damit er den Ausschnitt trifft
+      const r=[]; let off=0, prev=null; for(const p of r0){ if(prev!=null){ const d=p[0]+off-prev; if(d>180) off-=360; else if(d<-180) off+=360; } const q=[p[0]+off,p[1]]; r.push(q); prev=q[0]; }
+      let a=1e9,b=-1e9,c2=1e9,d=-1e9; for(const p of r){ if(p[1]<a)a=p[1]; if(p[1]>b)b=p[1]; if(p[0]<c2)c2=p[0]; if(p[0]>d)d=p[0]; }
+      if(b<la0-m||a>la1+m) return;
+      for(const sh of [0,-360,360]){
+        if(d+sh<lo0-m||c2+sh>lo1+m) continue;
+        const cl=clipRing(sh?r.map(p=>[p[0]+sh,p[1]]):r, lo0-m, lo1+m, la0-m, la1+m);
+        const s=[]; let lp=null; for(const p of cl){ if(!lp||Math.abs(p[0]-lp[0])+Math.abs(p[1]-lp[1])>0.08){ s.push([Math.round(p[0]*100)/100,Math.round(p[1]*100)/100]); lp=p; } }
+        if(s.length>2) out.push(s);
+      } });
+    try{ Object.keys(localStorage).filter(k=>k.startsWith('sw:land:')).forEach(k=>localStorage.removeItem(k)); Object.keys(localStorage).filter(k=>k.startsWith('sw:land2:')).slice(0,-4).forEach(k=>localStorage.removeItem(k)); }catch(e){}
     LS.set(key,out); return out; });
 }
 /* --- Isobaren: Segmente zu Linien verbinden und glätten --- */
