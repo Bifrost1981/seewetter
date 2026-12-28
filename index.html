@@ -44,7 +44,7 @@ main{max-width:980px;margin:0 auto;padding:12px 12px 60px}
 .warnbox{border-left:4px solid var(--bad);background:rgba(239,83,80,.10);padding:10px 12px;border-radius:10px;margin:0 0 12px}
 .warnbox.y{border-left-color:var(--warn);background:rgba(255,179,0,.09)}
 .warnbox b{display:block;margin-bottom:2px}
-.warnbox .w{margin:3px 0}
+.warnbox .w{margin:7px 0 0}.warnbox .wk{display:block;font-weight:700}.warnbox .wl{display:block;font-size:13px;color:var(--mut);padding-left:26px}.warnbox .wl i{font-style:normal;color:var(--text)}
 .per{border-top:1px solid var(--line);padding:10px 0}
 .per:first-of-type{border-top:0;padding-top:2px}
 .per .h{display:flex;gap:8px;align-items:center;margin-bottom:3px;font-weight:600;flex-wrap:wrap}
@@ -92,6 +92,7 @@ table.mi th{color:var(--mut);font-weight:600}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap}
 .btn{background:var(--acc);color:#04263a;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
 .btn.s{background:var(--bg2);color:var(--text);border:1px solid var(--line);font-weight:600}
+.banner.ok{background:rgba(79,195,247,.10);border-color:rgba(79,195,247,.35);color:#cfe8f7}
 .banner{background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.4);color:#ffe08a;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
 .loading{padding:40px 10px;text-align:center;color:var(--mut)}
 .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 12px}
@@ -545,14 +546,18 @@ async function fetchRegion(R){
   const G=synGridDef(R); const gl=[],go=[]; G.lats.forEach(a=>G.lons.forEach(o=>{gl.push(a);go.push(o);}));
   jobs.push({k:'g',id:'ecmwf_ifs025',url:'https://api.open-meteo.com/v1/forecast?'+qs({latitude:gl.join(','),longitude:go.join(','),timezone:'GMT',forecast_days:Math.min(days+1,8),hourly:'pressure_msl,wind_speed_10m,wind_direction_10m',models:'ecmwf_ifs025',wind_speed_unit:'kn'})});
   let done=0; const prog=$('#prog');
-  const res=await Promise.all(jobs.map(j=>getJSON(j.url).then(r=>({...j,ok:true,r})).catch(e=>({...j,ok:false,err:String(e.message||e)})).finally(()=>{done++; if(prog) prog.textContent=`${done} / ${jobs.length} Quellen geladen…`;})));
+  /* v2.9: Scheitert eine Quelle (Funkloch, Zeitüberschreitung), nach 1,5 s einmal neu versuchen – nicht bei Abruflimit, das würde es verlängern */
+  const isLimit=m=>/limit|too many|429/i.test(m||'');
+  const holen=async j=>{ try{ return await getJSON(j.url); }catch(e){ const m=String(e.message||e); if(isLimit(m)) throw e; await new Promise(r=>setTimeout(r,1500)); return await getJSON(j.url); } };
+  const res=await Promise.all(jobs.map(j=>holen(j).then(r=>({...j,ok:true,r})).catch(e=>({...j,ok:false,err:String(e.message||e)})).finally(()=>{done++; if(prog) prog.textContent=`${done} / ${jobs.length} Quellen geladen…`;})));
   const list = r => Array.isArray(r) ? r : [r];
   const out={region:R, fetched:Date.now(), subs:[], syn:null};
   subs.forEach((s,k)=>{
     const rs=res.filter(x=>x.k!=='g'&&(!x.idx||x.idx.includes(k))).map(x=>{ if(!x.ok) return x; const arr=list(x.r); const p=x.idx?x.idx.indexOf(k):k; const r=arr[p]||arr[0]; return {...x,r}; });
     try{ out.subs.push(processSub(s,rs)); }catch(e){ out.subs.push({area:s,times:[],wind:{},wave:{},status:[{k:'w',id:'*',st:'err',msg:e.message}],err:true}); }
   });
-  if(out.subs.every(d=>d.err||!d.times.length)) throw new Error('Keine Quelle erreichbar');
+  if(out.subs.every(d=>d.err||!d.times.length)){ const f=res.find(x=>!x.ok); throw new Error(f&&f.err?f.err:'Keine Quelle erreichbar'); }
+  out.fehl=res.filter(x=>!x.ok).length; // v2.9: Zahl gescheiterter Quellen (für die Neuladen-Sperre)
   out.off = (out.subs.find(d=>!d.err)||{}).off||0;
   const g=res.find(x=>x.k==='g');
   if(g&&g.ok){ try{ out.syn=processSyn(G,list(g.r)); }catch(e){ out.synErr=String(e.message||e); } } else out.synErr=g?g.err:'';
@@ -858,6 +863,15 @@ function confidence(spr, ws){
   return r<0.35?'hoch':r<0.6?'mittel':'gering';
 }
 const PERIODS=[[0,12,'Nächste 12 h','0–12 h','sofort'],[12,24,'12–24 h','12–24 h','in 12–24 h'],[24,48,'24–48 h','24–48 h','in 24–48 h'],[48,72,'48–72 h','48–72 h','in 48–72 h'],[72,120,'Tag 4–5','Tag 4–5','an Tag 4–5'],[120,168,'Tag 6–7','Tag 6–7','an Tag 6–7']];
+/* v2.9: Hinweistexte an einer Stelle, in der Reihenfolge der Anzeige (wichtigstes zuerst) */
+const HZ={sturm:'Sturm (ab Bft 8) erwartet', sboe:'Sturmböen (ab Bft 9) erwartet', sturmM:'Sturm (ab Bft 8) möglich', stark:'Starkwind (Bft 6–7) erwartet',
+  starkM:'Starkwind (Bft 6–7) möglich', boe:'Starke Böen (ab Bft 7) erwartet', druck:'Rascher Druckfall', see:'Grobe See (ab 2,5 m) erwartet', nebel:'Nebel (Sicht unter 1 km) möglich', gew:'Gewitter möglich'};
+const HZ_ORD=Object.values(HZ);
+/* Ein Hinweis entfällt, wenn ein stärkerer derselben Art ihn einschließt (z. B. „Starkwind“ neben „Sturm erwartet“) */
+const HZ_COVER={[HZ.sturm]:[HZ.sboe,HZ.sturmM,HZ.stark,HZ.starkM,HZ.boe], [HZ.sboe]:[HZ.boe], [HZ.sturmM]:[HZ.starkM,HZ.boe], [HZ.stark]:[HZ.starkM,HZ.boe]};
+/* first: Map Hinweis -> frühester Zeitraum (q). Liefert die Hinweise, die nicht von einem stärkeren zur selben oder früheren Zeit eingeschlossen sind. */
+function hzReduce(first){ const out=[]; first.forEach((q,k)=>{ const cov=[...first].some(([k2,q2])=>k2!==k&&(HZ_COVER[k2]||[]).includes(k)&&q2<=q); if(!cov) out.push(k); }); return out.sort((a,b)=>HZ_ORD.indexOf(a)-HZ_ORD.indexOf(b)); }
+const kurzName=n=>n.replace(/\s*\(.*\)$/,'');
 function summarize(D,C){
   const n=D.times.length; const P=[];
   PERIODS.forEach(([a,b,lab,sh,when],q)=>{
@@ -872,11 +886,17 @@ function summarize(D,C){
     let tpk=null; { const pm=['ecmwf_wam'].find(id=>D.wave[id]&&D.wave[id].peak); if(pm){ const t=sl(D.wave[pm].tpk).filter(x=>x!=null); if(t.length) tpk=median(t); } }
     let sw=null; if(C.swSrc){ const m=D.wave[C.swSrc]; const h=sl(m.swh).filter(x=>x!=null); if(h.length) sw={h:h.reduce((x,y)=>x+y,0)/h.length, d:vecMean(sl(m.swd),sl(m.swh)).d, p:median(sl(m.swp))}; }
     const hz=[];
-    if(gm>=41||wmax>=34) hz.push(['r','Sturm (Bft 8+) möglich']); else if(wmax>=22){ hz.push(['r','Starkwind (Bft 6+)']); if(wmax>=29) hz.push(['y','Sturm (Bft 8) nicht ausgeschlossen']); /* v2.3: ab 29 kn inkl. Zuschlag (= 28 kn Modellkonsens); Pruefwochen: Bft-8-Stunden an Bojen 71 -> 84 % erkannt */ } else { if(wmax>=20) hz.push(['y','Starkwind (Bft 6) nicht ausgeschlossen']); /* v2.4: Bojen-Stunden mit Bft 6 erkannt 60–72 % -> 75–87 % */ if(gm>=28) hz.push(['y','Böen Bft 7+']); }
-    const cp=sl(C.cape).filter(x=>x!=null); if(cp.length&&Math.max(...cp)>=800) hz.push(['y','Gewitterrisiko']);
-    const vis=sl(C.vis).filter(x=>x!=null); if(vis.length&&Math.min(...vis)<1000) hz.push(['y','Nebel / Sicht < 1 km']);
-    if(hs.length&&Math.max(...hs)>=2.5) hz.push(['y','grobe See ≥ 2,5 m']);
-    let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',`rascher Druckfall (${fmt1(-pf)} hPa/3 h)`]);
+    /* v2.9: einheitliche Hinweise „Was (Stärke) erwartet/möglich“. Schwellen unverändert (v2.3/v2.4, geprüft an Bojen):
+       Konsens ≥ 34 kn Sturm erwartet · ≥ 29 kn Sturm möglich · ≥ 22 kn Starkwind erwartet · ≥ 20 kn Starkwind möglich.
+       Neu getrennt: Böen ≥ 41 kn bei Mittelwind < 34 kn heißen „Sturmböen“ statt „Sturm“. */
+    if(wmax>=34) hz.push(['r',HZ.sturm]);
+    else { if(gm>=41) hz.push(['r',HZ.sboe]);
+      if(wmax>=22){ hz.push(['r',HZ.stark]); if(wmax>=29) hz.push(['y',HZ.sturmM]); }
+      else { if(wmax>=20) hz.push(['y',HZ.starkM]); if(gm>=28&&gm<41) hz.push(['y',HZ.boe]); } }
+    const cp=sl(C.cape).filter(x=>x!=null); if(cp.length&&Math.max(...cp)>=800) hz.push(['y',HZ.gew]);
+    const vis=sl(C.vis).filter(x=>x!=null); if(vis.length&&Math.min(...vis)<1000) hz.push(['y',HZ.nebel]);
+    if(hs.length&&Math.max(...hs)>=2.5) hz.push(['y',HZ.see]);
+    let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',HZ.druck,`${fmt1(-pf)} hPa in 3 h`]);
     const bh=C.bhi?sl(C.bhi).filter(x=>x!=null):[]; const bhiMax=bh.length?Math.max(...bh):null; // v2.4: Obergrenze des Bands für „in Spitzen“
     let e6=null; if(D.ens){ const pr=sl(D.ens.pr6).filter(x=>x!=null); if(pr.length) e6=Math.max(...pr); }
     P.push({q,lab,sh,when,a,b,wmin,wmax,dm,trend,gm,gAll,gWho,conf,hs,sw,tpk,hz,e6,bhiMax,t0:D.times[a],t1:D.times[b-1]});
@@ -974,6 +994,7 @@ function lineChart(host,cfg){
 /* ============================================================
    Darstellung
    ============================================================ */
+let HINWEIS='', RETRY_T=null;
 let DATA=null, REGION=null, OFFLINE=false, SYN=null, SNAPI=0, SYNMAP=null;
 
 function cols(times){ const st=+S.step; const out=[]; times.forEach((t,i)=>{ if(tParts(t).h%st===0) out.push(i); }); return out; }
@@ -1000,15 +1021,25 @@ function render(){
   let h='';
   { const fw={}; DATA.subs.forEach(s=>(s.status||[]).forEach(x=>{ if(x.k==='w'&&x.st==='err') fw[x.id]=x.msg||''; }));
     const ids=Object.keys(fw); if(ids.length&&!OFFLINE) h+=`<div class="banner">⚠︎ Unvollständig: ${ids.length} Windmodell${ids.length>1?'e':''} nicht abgerufen (${ids.map(i=>esc((WIND_MODELS[i]||{}).short||i)).join(', ')}${fw[ids[0]]?': '+esc(fw[ids[0]].slice(0,90)):''}). Der Konsens beruht auf den übrigen Modellen.</div>`; } // v2.4
-  if(OFFLINE) h+=`<div class="banner">⚠︎ Offline – gezeigt wird der gespeicherte Bericht von ${new Date(DATA.fetched).toLocaleString('de-DE')}. Werte können veraltet sein.</div>`;
+  if(OFFLINE){ // v2.9: sagen, was wirklich los ist – „offline“ nur ohne Netz
+    const min=(Date.now()-DATA.fetched)/6e4, alt=min<1.5?'vor 1 Minute':min<90?`vor ${Math.round(min)} Minuten`:min<36*60?`vor ${Math.round(min/60)} Stunden`:'vom '+new Date(DATA.fetched).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const frisch=min<30;
+    const was=OFFLINE==='limit'?'Abruflimit des Wetterdienstes erreicht (zu viele Abrufe in kurzer Zeit)':OFFLINE==='netz'?'Keine Internetverbindung':'Wetterdienst nicht erreichbar';
+    h+=`<div class="banner${frisch?' ok':''}">${frisch?'ℹ︎':'⚠︎'} ${was}. Gezeigt wird der Bericht ${alt.startsWith('vor')?'von '+alt:alt}${frisch?' – er ist aktuell.':'. Werte können veraltet sein.'}${OFFLINE==='limit'?' Neuer Versuch automatisch in etwa einer Minute.':''}</div>`; }
+  if(HINWEIS){ h+=`<div class="banner ok">ℹ︎ ${esc(HINWEIS)}</div>`; }
   const age=(Date.now()-DATA.fetched)/36e5; if(!OFFLINE&&age>6) h+=`<div class="banner">Bericht ist ${Math.round(age)} h alt – bitte aktualisieren.</div>`;
 
   /* --- Warnungen (aggregiert) --- */
   const hzMap=new Map();
-  AN.forEach(a=>a.P.slice(0,3).forEach(p=>p.hz.forEach(z=>{ const key=z[1].replace(/\s*\(.*\)$/,''); if(!hzMap.has(key)) hzMap.set(key,{lvl:z[0],subs:new Set(),when:p.when,q:p.q}); else if(p.q<hzMap.get(key).q){ hzMap.get(key).when=p.when; hzMap.get(key).q=p.q; } const e=hzMap.get(key); e.subs.add(a.D.area.name); if(z[0]==='r') e.lvl='r'; })));
+  AN.forEach(a=>{ const first=new Map(), lvl=new Map(), whenQ=new Map();
+    a.P.slice(0,3).forEach(p=>p.hz.forEach(z=>{ if(!first.has(z[1])||p.q<first.get(z[1])){ first.set(z[1],p.q); whenQ.set(z[1],p.when); } if(z[0]==='r'||!lvl.has(z[1])) lvl.set(z[1],z[0]); }));
+    hzReduce(first).forEach(k=>{ if(!hzMap.has(k)) hzMap.set(k,{lvl:lvl.get(k),groups:new Map()}); const e=hzMap.get(k); if(lvl.get(k)==='r') e.lvl='r';
+      const q=first.get(k); if(!e.groups.has(q)) e.groups.set(q,{when:whenQ.get(k),subs:[]}); e.groups.get(q).subs.push(kurzName(a.D.area.name)); }); });
   if(hzMap.size){ const red=[...hzMap.values()].some(e=>e.lvl==='r');
     h+=`<div class="warnbox ${red?'':'y'}"><b>${red?'Achtung':'Hinweis'} (nächste 48 h, aus Modelldaten)</b>`;
-    hzMap.forEach((e,k)=>{ const l=[...e.subs]; h+=`<div class="w">${e.lvl==='r'?'🔴':'🟡'} <b style="display:inline">${esc(k)}</b> <span class="sm mut">– ${esc(e.when)} · ${l.length===subs.length&&l.length>1?'im ganzen Revier':esc(l.join(', '))}</span></div>`; });
+    [...hzMap.keys()].sort((a,b)=>HZ_ORD.indexOf(a)-HZ_ORD.indexOf(b)).forEach(k=>{ const e=hzMap.get(k); const gs=[...e.groups.entries()].sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+      const all=gs.length===1&&gs[0].subs.length===subs.length&&subs.length>1;
+      h+=`<div class="w"><span class="wk">${e.lvl==='r'?'🔴':'🟡'} ${esc(k)}</span>${gs.map(g=>`<span class="wl"><i>${esc(g.when==='sofort'?'ab sofort':g.when)}:</i> ${all?'im ganzen Revier':esc(g.subs.join(', '))}</span>`).join('')}</div>`; });
     h+=`<div class="sm mut" style="margin-top:4px">Maßgeblich sind die amtlichen Warnungen – siehe „Offizielle Seewetterberichte“.</div></div>`; }
 
   /* --- Großwetterlage --- */
@@ -1063,7 +1094,7 @@ function render(){
   h+=`<section class="card"><h2>📍 ${AN.length>1?'Teilgebiete im Einzelnen':'Vorhersage im Detail'}</h2>`;
   AN.forEach((a,k)=>{
     const P=a.P; const conf=P.slice(0,3).map(p=>p.conf).filter(Boolean).sort((x,y)=>CONF_RANK[y]-CONF_RANK[x])[0];
-    const hz=[...new Set(P.slice(0,3).flatMap(p=>p.hz.map(z=>z[1].replace(/\s*\(.*\)$/,''))))];
+    const hz=hzReduce(new Map([...new Set(P.slice(0,3).flatMap(p=>p.hz.map(z=>z[1])))].map(k=>[k,0]))); // v2.9: ohne Zeitbezug, stärkster Hinweis je Art
     const stag=a.D.area.tag&&a.D.area.tag!==R.tag?TAGS[a.D.area.tag]:null;
     h+=`<div class="subc" id="sub-${k}"><div class="hd"><b>${esc(a.D.area.name)}</b>${conf?`<span class="pill p-${conf}">Sicherheit ${conf}</span>`:''}</div>`;
     h+=`<div class="sm mut">${fmtCoord(a.D.area.lat,true)} ${fmtCoord(a.D.area.lon,false)}${stag?' · Revier-Typ: '+esc(stag.label):''}</div>`;
@@ -1105,7 +1136,7 @@ function render(){
     h+=`<tr><td>${esc(M.name)}<div class="sm mut">${esc(M.prov||'')} · ${esc(M.res||'')}</div>${note?`<div class="sm mut">${esc(note)}</div>`:''}</td><td style="white-space:nowrap">${lbl}</td></tr>`; });
   h+=`<tr><td>ECMWF IFS 0,25° – Druckfeld für die Großwetterlage<div class="sm mut">EZMW · ${DATA.syn?DATA.syn.lats.length*DATA.syn.lons.length+' Gitterpunkte, '+DATA.syn.st+'° Abstand':'–'}</div></td><td>${DATA.syn?'<span class="st-ok">✓ aktiv</span>':'<span class="st-err">✕ Fehler</span>'}</td></tr>`;
   h+=`</table><p class="sm mut">„Seamless“-Modelle kombinieren automatisch die hochaufgelöste Regionalversion (z. B. ICON-D2, AROME, UK 2 km) mit der globalen Version.</p></section>`;
-  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.8.1 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Hinweis auf Winddrehungen seit 2.8. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
+  h+=`<div class="foot">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo, ECCC. Küstenlinien: Natural Earth.<br>Version 2.9 – Web-App, offline nutzbar, mit Messwerten von Bojen und Küstenstationen (Wind wie 2.4, nach zwei Prüfwochen und Winterbeobachtung, Nov./Dez. 2026). Wellenperiode als Peakperiode aus EC-WAM, wie sie Bojen messen. Hinweis auf Winddrehungen seit 2.8. Der Konsens enthält einen festen Aufschlag von 0,8 kn, weil Bojen in allen Windstärken rund 1 kn mehr maßen als vorhergesagt. Kein Ersatz für amtliche Seewetterberichte. Die Verantwortung für die Törnplanung liegt beim Schiffsführer.</div>`;
 
   $('#out').innerHTML=h; $('#intro').style.display='none';
   // Ereignisse
@@ -1305,7 +1336,7 @@ function drawSynMap(){
 function copyReport(AN,T){
   const R=DATA.region; let s=`SEEWETTER ${R.name}\nStand ${new Date(DATA.fetched).toLocaleString('de-DE')} · Konsens mehrerer Modelle (Open-Meteo)\n\n`;
   if(SYN){ s+=`GROSSWETTERLAGE${SYN.regime?': '+SYN.regime.n:''}\n${SYN.text.join(' ')}\n\n`; }
-  AN.forEach(a=>{ s+=`${a.D.area.name.toUpperCase()}\n`; a.P.slice(0,3).forEach(p=>{ s+=`  ${p.lab}${p.conf?' ('+p.conf+')':''}: ${windText(p,true)}${p.hs.length?'; '+seaText(p,true):''}${p.hz.length?' ! '+p.hz.map(z=>z[1]).join(', '):''}\n`; }); { const dz=drehZeile(a.D,a.C); if(dz) s+=`  ${dz}\n`; } s+='\n'; });
+  AN.forEach(a=>{ s+=`${a.D.area.name.toUpperCase()}\n`; a.P.slice(0,3).forEach(p=>{ s+=`  ${p.lab}${p.conf?' ('+p.conf+')':''}: ${windText(p,true)}${p.hs.length?'; '+seaText(p,true):''}${p.hz.length?' ! '+hzReduce(new Map(p.hz.map(z=>[z[1],0]))).map(k=>{ const z=p.hz.find(x=>x[1]===k); return k+(z[2]?' ('+z[2]+')':''); }).join(', '):''}\n`; }); { const dz=drehZeile(a.D,a.C); if(dz) s+=`  ${dz}\n`; } s+='\n'; });
   s+=`Amtlich prüfen: ${(T.src||[]).map(k=>L[k]).filter(x=>x&&x.o).map(x=>x.n).join(', ')||'Hochseebericht METAREA'}\n`;
   const msg=$('#copyMsg');
   const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=s; ta.style.cssText='width:100%;height:200px;margin-top:8px;background:#0f2438;color:#e6eef6;border:1px solid #22425f;border-radius:8px'; msg.innerHTML='Text unten markieren und kopieren:'; msg.appendChild(ta); ta.select(); };
@@ -1351,13 +1382,18 @@ function messZeile(area){
   return out.length?'Gemessen: '+out.join(' · '):'';
 }
 async function load(R,force){
-  REGION=R; LS.set('region',R.id==='pos'?R:{id:R.id}); OFFLINE=false; OPEN.clear(); SNAPI=0;
+  REGION=R; LS.set('region',R.id==='pos'?R:{id:R.id}); OFFLINE=false; HINWEIS=''; OPEN.clear(); SNAPI=0; if(RETRY_T){ clearTimeout(RETRY_T); RETRY_T=null; }
   if(SYNMAP){ try{SYNMAP.remove();}catch(e){} SYNMAP=null; }
   try{ history.replaceState(null,'',R.id==='pos'?`#p${R.subs[0].lat.toFixed(3)}_${R.subs[0].lon.toFixed(3)}`:'#'+R.id); }catch(e){}
   $('#hTitle').textContent=R.name; $('#hSub').textContent='lädt…';
   const cached=LS.get(cacheKey(R),null);
   const messP=holeMess(); // v2.6: parallel zum Wetterabruf, höchstens 4 s
-  if(cached && !force && (Date.now()-cached.fetched)<20*60*1000 && cached.subs && cached.subs[0] && cached.subs[0].times.length>=DAYS()*24){ cached.region=R; DATA=cached; render(); messP.then(()=>{ if(DATA===cached) render(); }); return; }
+  const passt=cached && cached.subs && cached.subs[0] && cached.subs[0].times.length>=DAYS()*24;
+  /* v2.9: Neuladen-Sperre. Ein vollständiger Bericht, der jünger als 3 min ist, wird nicht neu geholt: Die Modelle rechnen nur alle 1–6 h neu,
+     und 3–4 Abrufe in einer Minute überschreiten das Minutenlimit von Open-Meteo (dann scheitert der Abruf ganz). */
+  const jung=passt && force==='taste' && !cached.fehl && (Date.now()-cached.fetched)<3*60*1000;
+  if(jung) HINWEIS='Der Bericht ist erst '+(Date.now()-cached.fetched<9e4?'1 Minute':Math.round((Date.now()-cached.fetched)/6e4)+' Minuten')+' alt und vollständig. Die Modelle rechnen nur alle 1–6 Stunden neu – öfter laden bringt nichts Neues.';
+  if(passt && (jung || (!force && (Date.now()-cached.fetched)<20*60*1000))){ cached.region=R; DATA=cached; render(); messP.then(()=>{ if(DATA===cached) render(); }); return; }
   $('#intro').style.display='none';
   $('#out').innerHTML=`<div class="loading"><div class="spin"></div><div>Lade Druckfeld, Wetter-, Wellen- und Strömungsmodelle für ${R.subs.length} ${R.subs.length>1?'Teilgebiete':'Punkt'} …</div><div class="sm" id="prog"></div></div>`;
   try{ const D=await fetchRegion(R);
@@ -1365,7 +1401,9 @@ async function load(R,force){
     if(!D.subs.some(s=>s.wind&&Object.keys(s.wind).length)){ const m=[].concat(...D.subs.map(s=>s.status||[])).find(x=>x.k==='w'&&x.st==='err'); throw new Error('keine Windvorhersage abrufbar'+(m&&m.msg?' – '+m.msg:'')+(m&&/limit/i.test(m.msg||'')?' (Abruflimit von Open-Meteo, später erneut versuchen)':'')); }
     await messP; DATA=D; saveCache(D); render(); }
   catch(e){
-    if(cached){ cached.region=R; DATA=cached; OFFLINE=true; render(); }
+    const msg=String(e&&e.message||e);
+    if(cached){ cached.region=R; DATA=cached; OFFLINE=(navigator.onLine===false)?'netz':/limit|too many|429/i.test(msg)?'limit':'dienst'; render();
+      if(OFFLINE==='limit') RETRY_T=setTimeout(()=>{ RETRY_T=null; if(REGION===R) load(R,true); },65000); } // einmal von selbst neu versuchen, wenn die Minute um ist
     else $('#out').innerHTML=`<div class="card"><h2>Keine Daten</h2><p>Die Wetterdienste waren nicht erreichbar (${esc(e.message||e)}).</p><p class="mut sm">Internetverbindung prüfen. Falls die App als lokale Datei geöffnet ist und dein Browser Abrufe blockiert, die Seite über einen Webserver (z. B. GitHub Pages) öffnen.</p><button class="btn" id="bRetry">Erneut versuchen</button></div>`, $('#bRetry').onclick=()=>load(REGION,true);
   }
 }
@@ -1426,7 +1464,7 @@ $('#sNight').onchange=e=>{ S.night=+e.target.value; saveS(); applySettingsUI(); 
 $('#sSpar').onchange=e=>{ S.spar=+e.target.value; saveS(); applySettingsUI(); if(REGION) load(REGION,true); };
 $('#bArea').onclick=$('#bStart').onclick=()=>{ renderAreaList(); openSheet('#shArea'); };
 $('#bSet').onclick=()=>openSheet('#shSet');
-$('#bReload').onclick=()=>{ if(REGION) load(REGION,true); else { renderAreaList(); openSheet('#shArea'); } };
+$('#bReload').onclick=()=>{ if(REGION) load(REGION,'taste'); else { renderAreaList(); openSheet('#shArea'); } };
 let rT; window.addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(SYN) drawSynMap(); if(DATA&&DATA.subs){ const subs=DATA.subs.filter(d=>!d.err&&d.times.length); OPEN.forEach(k=>{ const D=subs[k]; if(D) drawSub({D,C:consensus(D)},k); }); } },200); });
 
 applySettingsUI();
