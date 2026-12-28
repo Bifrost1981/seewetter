@@ -14,6 +14,29 @@ Seit Version 2.8 nennt jedes Teilgebiet angekündigte Winddrehungen (der Konsens
 
 Geprüft in zwei Prüfwochen (November/Dezember 2026) und einer laufenden Winterbeobachtung gegen Bojen, Feuerschiffe, Küsten- und Flughafenstationen. Auf offener See liegt der Konsens im Mittel 2,3–3,0 kn neben der Messung.
 
+## Aufbau des Berichts (seit Version 3.0)
+
+1. **Hinweiskasten** für die nächsten 48 h, einheitlich benannt („Sturm (ab Bft 8) erwartet“, „… möglich“, „Starkwind (Bft 6–7) erwartet“ …), nach Wichtigkeit sortiert und nach Zeitraum gegliedert.
+2. **Großwetterlage** mit Karte (Isobaren, Hoch/Tief, Windfiedern).
+3. **Überblick Revier**: je Zeitraum eine Wind- und eine Seegangszeile.
+4. **Teilgebiete im Vergleich** (Tabelle) und **Teilgebiete** als Kurzzeilen mit Vorhersage, wichtigstem Hinweis und jüngstem Messwert; Antippen klappt die Einzelheiten auf.
+5. **Offizielle Seewetterberichte** des Reviers.
+6. Revierwissen, verwendete Modelle und Erläuterungen stehen in einem eigenen Blatt (Knopf am Seitenende).
+
+„Vorhersage sicher / recht sicher / unsicher“ beschreibt die Einigkeit der Modelle, keine Gefahrenstufe.
+
+Schonung des Abruflimits von Open-Meteo: Ein vollständiger Bericht jünger als 3 Minuten wird nicht neu geholt, das Druckfeld der Großwetterlage höchstens einmal je Stunde, eine gescheiterte Quelle genau einmal erneut. Scheitert der Abruf, sagt die App warum (kein Netz, Abruflimit, Dienst nicht erreichbar) und zeigt den gespeicherten Bericht mit seinem Alter.
+
+## Testlauf vor jeder Veröffentlichung
+
+```
+pip install playwright && playwright install chromium
+python3 tests/pruefen.py            # alle 26 Reviere mit Kunstdaten, dazu die Abläufe (Limit, ohne Netz, Sparmodus …)
+python3 tests/pruefen.py --bilder   # zusätzlich Bildschirmfotos nach tests/out/
+```
+
+Der Test erzeugt die Wetterdaten selbst und ruft Open-Meteo nicht auf. Er prüft die Darstellung, nicht die Vorhersagegüte.
+
 ## Daten und Lizenzen
 
 - Wetter-, Wellen-, Strömungs- und Ensembledaten: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) mit Modellen von ECMWF, DWD, NOAA, Météo-France, Met Office, KNMI, DMI, MET Norway, ItaliaMeteo und ECCC. Nur nicht-kommerzielle Nutzung im Rahmen der freien Open-Meteo-Kontingente.
