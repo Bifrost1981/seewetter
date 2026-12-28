@@ -925,7 +925,7 @@ function summarize(D,C){
     let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',HZ.druck,`${fmt1(-pf)} hPa in 3 h`]);
     const bh=C.bhi?sl(C.bhi).filter(x=>x!=null):[]; const bhiMax=bh.length?Math.max(...bh):null; // v2.4: Obergrenze des Bands für „in Spitzen“
     /* v3.0 (K5): Erreichen die Spitzen des Bands Bft 8, steht immer mindestens „Sturm möglich“ – sonst widersprach „in Spitzen 8 Bft“ dem fehlenden Hinweis.
-       Winter 16.–28.12.2026, Bojen: 10 solche Zeiträume von 306, in 1 davon wurde Bft 8 gemessen. */
+       Winter 16.–25.12.2026, 12 Bojen: 10 solche Zeiträume von 306, in 1 davon wurde Bft 8 gemessen. */
     if(bhiMax!=null&&bhiMax>=34&&wmax<29&&!hz.some(z=>z[1]===HZ.sturmM)) hz.push(['y',HZ.sturmM]);
     let e6=null; if(D.ens){ const pr=sl(D.ens.pr6).filter(x=>x!=null); if(pr.length) e6=Math.max(...pr); }
     P.push({q,lab,sh,when,a,b,wmin,wmax,dm,trend,gm,gAll,gWho,conf,hs,sw,tpk,hz,e6,bhiMax,t0:D.times[a],t1:D.times[b-1]});
