@@ -28,6 +28,7 @@ OUT = os.path.join(ROOT, 'tests', 'out')
 PORT = 8799
 LAND_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json'
 LAND_FILE = os.path.join(OUT, 'land-50m.json')
+modus_ohne_hoehe = False   # True: Höhenwind fehlt (dann nur Stufe 1)
 STAERKE = 1.0   # Faktor auf den Wind; wird je Durchgang gesetzt
 
 
@@ -58,9 +59,12 @@ def kunst(url):
             elif v == 'wind_direction_10m': H[v] = [round(x) for x in dirn]
             elif v == 'wind_gusts_10m': H[v] = [round(x * 1.38, 1) for x in base]
             elif v == 'pressure_msl': H[v] = [druck(la, lo, i) for i in range(n)]
-            elif v == 'precipitation': H[v] = [0.0] * n
+            # Gewitterfälle: Gebiet 0 labil, Regen nur im ersten Modell, kräftiger Höhenwind (Stufe 2); Gebiet 1 labil mit Regen, schwacher Höhenwind (Stufe 1); Gebiet 2 labil, aber trocken (kein Hinweis)
+            elif v == 'precipitation': H[v] = [0.6 if ((k == 0 and model == 'ecmwf_ifs') or k == 1) and 40 <= i <= 42 else 0.0 for i in range(n)]
             elif v == 'visibility': H[v] = [600 if (k == 1 and 8 <= i <= 14) else 20000 for i in range(n)]
-            elif v == 'cape': H[v] = [900 if (k == 0 and 40 <= i <= 44) else 50 for i in range(n)]
+            elif v == 'cape': H[v] = [900 if (k <= 2 and 40 <= i <= 44) else 50 for i in range(n)]
+            elif v == 'wind_speed_500hPa': H[v] = [None] * n if modus_ohne_hoehe else [base[i] + (60 if k == 0 else 10) for i in range(n)]
+            elif v == 'wind_direction_500hPa': H[v] = [round(x) for x in dirn]
             elif v in ('wave_height', 'wind_wave_height'): H[v] = [round(0.3 + (x / 11) ** 2 * (0.7 if v[0:4] == 'wind' else 1), 2) for x in base]
             elif v == 'swell_wave_height': H[v] = [round(0.8 + 0.3 * math.sin(i / 20), 2) for i in range(n)]
             elif v.endswith('direction'): H[v] = [round((d + 15) % 360) for d in dirn]
@@ -162,6 +166,19 @@ def main():
                 if bilder:
                     pg.evaluate("subAuf(0); OPEN.clear(); render()"); pg.wait_for_timeout(500)
                     pg.screenshot(path=os.path.join(OUT, f'{rid}.png'), full_page=True)
+            # ---- Gewitterstufen (v3.1) ----
+            global modus_ohne_hoehe
+            g3 = pg.evaluate("REGIONS.filter(r=>r.subs.length>2).map(r=>r.id)")[0]
+            for ohne, soll in ((False, [2, 1, 0]), (True, [1, 1, 0])):
+                modus_ohne_hoehe = ohne; STAERKE = 1.0
+                pg.evaluate(f"localStorage.clear(); load(REGIONS.find(r=>r.id==='{g3}'),true)"); pg.wait_for_timeout(3500)
+                ist = pg.evaluate("DATA.subs.slice(0,3).map(D=>Math.max(...consensus(D).gew))")
+                if ist != soll: fehler.append(f'Gewitterstufen ohne Höhenwind={ohne}: {ist} statt {soll}')
+                text = pg.locator('.warnbox').inner_text()
+                if ('Gewitter mit starken Böen' in text) == ohne or '40 kn' not in text: fehler.append(f'Gewitterhinweis im Kasten fehlt oder falsch (ohne Höhenwind={ohne})')
+                print('Gewitterstufen', 'ohne' if ohne else 'mit', 'Höhenwind:', ist)
+                if bilder: pg.locator('.warnbox').screenshot(path=os.path.join(OUT, f'gewitter-{int(ohne)}.png'))
+            modus_ohne_hoehe = False
             # ---- Abläufe, einmal ----
             rid = ids[0]; STAERKE = 1.0; lade = lambda force: pg.evaluate(f"load(REGIONS.find(r=>r.id==='{rid}'),{force})")
             ban = lambda: ' | '.join(pg.locator('.banner').all_inner_texts())

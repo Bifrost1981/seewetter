@@ -249,6 +249,8 @@ const WAVE_MODELS = {
   ncep_gfswave025:  {name:'NOAA GFS-Wave', short:'GFS-W', prov:'NOAA / NCEP', res:'~25 km', color:'#FFB74D'}
 };
 const WIND_VARS = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation,visibility,cape,temperature_2m';
+/* v3.1: Höhenwind (500 hPa, gut 5 km Höhe) für die zweite Gewitterstufe – nur bei zwei Modellen, mit 10 Größen kostet das beim Abruflimit nichts extra */
+const windVars=id=>WIND_VARS+(id==='dwd_icon_seamless'||id==='ncep_gfs_seamless'?',wind_speed_500hPa,wind_direction_500hPa':'');
 const WAVE_VARS = 'wave_height,wave_direction,wave_period,wave_peak_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period';
 const CUR_VARS  = 'ocean_current_velocity,ocean_current_direction,sea_surface_temperature,sea_level_height_msl';
 
@@ -449,7 +451,7 @@ const saveS = () => LS.set('settings', S);
 const OPEN = new Set();
 const OPENSUB = new Set(); // v3.0: aufgeklappte Teilgebiete
 let INFO_HTML='';
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 
 const BFT_UP=[1,4,7,11,17,22,28,34,41,48,56,64];
 const bft = kn => { if(kn==null||isNaN(kn)) return null; for(let i=0;i<BFT_UP.length;i++) if(kn<BFT_UP[i]) return i; return 12; };
@@ -558,10 +560,10 @@ async function fetchRegion(R){
   const wExtra=new Map(); subs.forEach((s,i)=>extraModels(s.lat,s.lon).forEach(m=>{ if(wGlob.includes(m)) return; if(!wExtra.has(m)) wExtra.set(m,[]); wExtra.get(m).push(i); }));
   const vSet=new Set(); subs.forEach(s=>waveModelList(s.lat,s.lon).forEach(m=>vSet.add(m)));
   const jobs=[];
-  wGlob.forEach(id=>jobs.push({k:'w',id,url:'https://api.open-meteo.com/v1/forecast?'+qs({...base,hourly:WIND_VARS,models:id,wind_speed_unit:'kn'})}));
+  wGlob.forEach(id=>jobs.push({k:'w',id,url:'https://api.open-meteo.com/v1/forecast?'+qs({...base,hourly:windVars(id),models:id,wind_speed_unit:'kn'})}));
   // v2.2: Regionalmodelle nur fuer die Teilgebiete in ihrem Gebiet abfragen (sonst scheitert der ganze Abruf mit "No data")
   wExtra.forEach((idx,id)=>{ const b={...base, latitude:idx.map(i=>subs[i].lat.toFixed(3)).join(','), longitude:idx.map(i=>subs[i].lon.toFixed(3)).join(',')};
-    jobs.push({k:'w',id,idx,url:'https://api.open-meteo.com/v1/forecast?'+qs({...b,hourly:WIND_VARS,models:id,wind_speed_unit:'kn'})}); });
+    jobs.push({k:'w',id,idx,url:'https://api.open-meteo.com/v1/forecast?'+qs({...b,hourly:windVars(id),models:id,wind_speed_unit:'kn'})}); });
   vSet.forEach(id=>jobs.push({k:'v',id,url:'https://marine-api.open-meteo.com/v1/marine?'+qs({...base,hourly:WAVE_VARS,models:id})}));
   if(!S.spar) jobs.push({k:'c',id:'meteofrance_currents',url:'https://marine-api.open-meteo.com/v1/marine?'+qs({...base,hourly:CUR_VARS,models:'meteofrance_currents'})});
   if(!S.spar) jobs.push({k:'e',id:'ecmwf_ifs025_ensemble',url:'https://ensemble-api.open-meteo.com/v1/ensemble?'+qs({...base,hourly:'wind_speed_10m',models:'ecmwf_ifs025_ensemble',wind_speed_unit:'kn'})});
@@ -607,7 +609,7 @@ function processSub(area,res){
     const u=x.r.hourly_units||{};
     if(x.k==='w'){
       const m={ws:align(x.r,'wind_speed_10m',toKn(u.wind_speed_10m||'kn')), wd:align(x.r,'wind_direction_10m'), wg:align(x.r,'wind_gusts_10m',toKn(u.wind_gusts_10m||'kn')),
-               p:align(x.r,'pressure_msl'), pr:align(x.r,'precipitation'), vis:align(x.r,'visibility'), cape:align(x.r,'cape'), elev:x.r.elevation};
+               p:align(x.r,'pressure_msl'), pr:align(x.r,'precipitation'), vis:align(x.r,'visibility'), cape:align(x.r,'cape'), ho:align(x.r,'wind_speed_500hPa',toKn(u.wind_speed_500hPa||'kn')), hod:align(x.r,'wind_direction_500hPa'), elev:x.r.elevation};
       if(cnt(m.ws)<6){ D.status.push({k:'w',id:x.id,st:'nodata',msg:'keine Daten für diesen Punkt'}); return; }
       for(const [oid,om] of Object.entries(D.wind)){
         let s=0,n=0; m.ws.forEach((v,i)=>{ if(v!=null&&om.ws[i]!=null){s+=Math.abs(v-om.ws[i]);n++;} });
@@ -850,6 +852,22 @@ function analyseSyn(DATA){
    Auswertung je Teilgebiet
    ============================================================ */
 const SEE_ADD=0.8; // v2.4: kn – fester Aufschlag (drei Prüfzeiträume: Bojen maßen in allen Windklassen rund 1 kn mehr)
+/* v3.1: Gewitterstufe je Stunde: 0 keine, 1 möglich, 2 mit starken Böen möglich.
+   Stufe 1: CAPE ≥ 300 J/kg (Median) und bei mindestens einem Viertel der Modelle Regen innerhalb ± 3 h. Stufe 2: zusätzlich ≥ 35 kn Windunterschied zwischen Boden und 500 hPa.
+   Geprüft an 33 Küstenflughäfen, Mai 2025 bis Dez. 2026, mit ECMWF, ICON und Météo-France (README). Deshalb zählen nur diese drei, solange mindestens zwei davon da sind. */
+const GEW_IDS=['ecmwf_ifs','dwd_icon_seamless','meteofrance_seamless'];
+function gewitter(D,use){
+  const n=D.times.length, hat=id=>D.wind[id].cape.some(x=>x!=null); let ids=use.filter(id=>GEW_IDS.includes(id)&&hat(id)); if(ids.length<2) ids=use.filter(hat);
+  const ab=Math.abs(D.area.lat)<24?800:300; // Tropen ungeprüft: dort ist die Luft fast immer labil, deshalb bleibt es bei der alten Schwelle 800
+  const out=[]; for(let i=0;i<n;i++){
+    const cp=median(ids.map(id=>D.wind[id].cape[i])); if(cp==null){ out.push(null); continue; }
+    let nass=0,da=0; ids.forEach(id=>{ const w=D.wind[id].pr.slice(Math.max(0,i-3),i+4).filter(x=>x!=null); if(w.length){ da++; if(Math.max(...w)>=0.1) nass++; } });
+    if(cp<ab||!da||nass/da<0.25){ out.push(0); continue; }
+    const sch=median(use.map(id=>{ const m=D.wind[id]; if(!m.ho||m.ho[i]==null||m.hod[i]==null||m.ws[i]==null||m.wd[i]==null) return null;
+      const a=m.hod[i]*Math.PI/180, b=m.wd[i]*Math.PI/180; return Math.hypot(m.ho[i]*Math.sin(a)-m.ws[i]*Math.sin(b), m.ho[i]*Math.cos(a)-m.ws[i]*Math.cos(b)); }));
+    out.push(sch!=null&&sch>=35?2:1); }
+  return out;
+}
 function consensus(D){
   const ids=Object.keys(D.wind).filter(id=>!S.hidden[id]); const use=ids.length?ids:Object.keys(D.wind);
   const vIds=Object.keys(D.wave).filter(id=>!S.hidden['v_'+id]); let vuse=vIds.length?vIds:Object.keys(D.wave);
@@ -864,6 +882,7 @@ function consensus(D){
     C.cape.push(median(use.map(id=>D.wind[id].cape[i])));
     const hs=vuse.map(id=>D.wave[id].hs[i]).filter(x=>x!=null); C.hs.push(hs.length?median(hs):null);
   }
+  C.gew=gewitter(D,use);
   // v2.4: fester Aufschlag von 0,8 kn statt des Starkwindzuschlags von v2.3. In beiden Pruefwochen und im Winter
   // massen die Bojen in allen Windklassen rund 1 kn mehr; MAE 2,90->2,82 / 2,41->2,32 / 2,64->2,57 kn.
   C.wsRaw=C.ws.slice(); C.add=C.ws.map(c=>c==null?0:SEE_ADD);
@@ -891,10 +910,10 @@ function confidence(spr, ws){
 const PERIODS=[[0,12,'Nächste 12 h','0–12 h','sofort'],[12,24,'12–24 h','12–24 h','in 12–24 h'],[24,48,'24–48 h','24–48 h','in 24–48 h'],[48,72,'48–72 h','48–72 h','in 48–72 h'],[72,120,'Tag 4–5','Tag 4–5','an Tag 4–5'],[120,168,'Tag 6–7','Tag 6–7','an Tag 6–7']];
 /* v2.9: Hinweistexte an einer Stelle, in der Reihenfolge der Anzeige (wichtigstes zuerst) */
 const HZ={sturm:'Sturm (ab Bft 8) erwartet', sboe:'Sturmböen (ab Bft 9) erwartet', sturmM:'Sturm (ab Bft 8) möglich', stark:'Starkwind (Bft 6–7) erwartet',
-  starkM:'Starkwind (Bft 6–7) möglich', boe:'Starke Böen (ab Bft 7) erwartet', druck:'Rascher Druckfall', see:'Grobe See (ab 2,5 m) erwartet', nebel:'Nebel (Sicht unter 1 km) möglich', gew:'Gewitter möglich'};
+  starkM:'Starkwind (Bft 6–7) möglich', boe:'Starke Böen (ab Bft 7) erwartet', gewB:'Gewitter mit starken Böen möglich', druck:'Rascher Druckfall', see:'Grobe See (ab 2,5 m) erwartet', nebel:'Nebel (Sicht unter 1 km) möglich', gew:'Gewitter möglich'};
 const HZ_ORD=Object.values(HZ);
 /* Ein Hinweis entfällt, wenn ein stärkerer derselben Art ihn einschließt (z. B. „Starkwind“ neben „Sturm erwartet“) */
-const HZ_COVER={[HZ.sturm]:[HZ.sboe,HZ.sturmM,HZ.stark,HZ.starkM,HZ.boe], [HZ.sboe]:[HZ.boe], [HZ.sturmM]:[HZ.starkM,HZ.boe], [HZ.stark]:[HZ.starkM,HZ.boe]};
+const HZ_COVER={[HZ.sturm]:[HZ.sboe,HZ.sturmM,HZ.stark,HZ.starkM,HZ.boe], [HZ.sboe]:[HZ.boe], [HZ.sturmM]:[HZ.starkM,HZ.boe], [HZ.stark]:[HZ.starkM,HZ.boe], [HZ.gewB]:[HZ.gew]};
 /* first: Map Hinweis -> frühester Zeitraum (q). Liefert die Hinweise, die nicht von einem stärkeren zur selben oder früheren Zeit eingeschlossen sind. */
 function hzReduce(first){ const out=[]; first.forEach((q,k)=>{ const cov=[...first].some(([k2,q2])=>k2!==k&&(HZ_COVER[k2]||[]).includes(k)&&q2<=q); if(!cov) out.push(k); }); return out.sort((a,b)=>HZ_ORD.indexOf(a)-HZ_ORD.indexOf(b)); }
 const kurzName=n=>n.replace(/\s*\(.*\)$/,'');
@@ -919,7 +938,7 @@ function summarize(D,C){
     else { if(gm>=41) hz.push(['r',HZ.sboe]);
       if(wmax>=22){ hz.push(['r',HZ.stark]); if(wmax>=29) hz.push(['y',HZ.sturmM]); }
       else { if(wmax>=20) hz.push(['y',HZ.starkM]); if(gm>=28&&gm<41) hz.push(['y',HZ.boe]); } }
-    const cp=sl(C.cape).filter(x=>x!=null); if(cp.length&&Math.max(...cp)>=800) hz.push(['y',HZ.gew]);
+    const gw=Math.max(0,...sl(C.gew)); if(gw) hz.push(['y',gw>1?HZ.gewB:HZ.gew]);
     const vis=sl(C.vis).filter(x=>x!=null); if(vis.length&&Math.min(...vis)<1000) hz.push(['y',HZ.nebel]);
     if(hs.length&&Math.max(...hs)>=2.5) hz.push(['y',HZ.see]);
     let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',HZ.druck,`${fmt1(-pf)} hPa in 3 h`]);
@@ -1069,6 +1088,7 @@ function render(){
     [...hzMap.keys()].sort((a,b)=>HZ_ORD.indexOf(a)-HZ_ORD.indexOf(b)).forEach(k=>{ const e=hzMap.get(k); const gs=[...e.groups.entries()].sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
       const all=gs.length===1&&gs[0].subs.length===subs.length&&subs.length>1;
       h+=`<div class="w"><span class="wk">${e.lvl==='r'?'🔴':'🟡'} ${esc(k)}</span>${gs.map(g=>`<span class="wl"><i>${esc(g.when==='sofort'?'ab sofort':g.when)}:</i> ${all?'im ganzen Revier':esc(g.subs.join(', '))}</span>`).join('')}</div>`; });
+    if(hzMap.has(HZ.gew)||hzMap.has(HZ.gewB)) h+=`<div class="sm" style="margin-top:4px">⚡ Im Gewitter kann der Wind binnen Minuten auf 40 kn und mehr springen, auch aus Flaute. Die Windvorhersage zeigt das nicht.</div>`;
     h+=`<div class="sm mut" style="margin-top:4px">Maßgeblich sind die amtlichen Warnungen – siehe „Offizielle Seewetterberichte“.</div></div>`; }
 
   /* --- Großwetterlage --- */
@@ -1160,6 +1180,7 @@ function render(){
   let inf='';
   inf+=`<div class="grp" style="margin-top:0">So liest du den Bericht</div><ul class="notes">
 <li><b>Hinweise</b> (🔴 erwartet, 🟡 möglich) entstehen aus dem Konsens der Modelle für die nächsten 48 h: Starkwind (Bft 6–7) möglich ab 20 kn, erwartet ab 22 kn; Sturm (ab Bft 8) möglich ab 29 kn oder wenn die Spitzen des Unsicherheitsbands 34 kn erreichen, erwartet ab 34 kn; Sturmböen ab 41 kn Böen; grobe See ab 2,5 m; Nebel bei Sicht unter 1 km; rascher Druckfall ab 3 hPa in 3 h.</li>
+<li><b>Gewitter</b>: „möglich“ (⚡), wenn die Luft labil genug ist (CAPE ab 300 J/kg, in den Tropen ab 800) und mindestens ein Modell Regen in der Nähe der Stunde rechnet; „mit starken Böen möglich“ (⚡⚡), wenn außerdem der Wind in gut 5 km Höhe um mindestens 35 kn vom Bodenwind abweicht. Geprüft an 33 Küstenflughäfen (Mai 2025 bis Dezember 2026) mit sehr kurzfristigen Vorhersagen: Von den Gewittertagen waren 78 % angekündigt, an rund einem von drei angekündigten Tagen gab es am Ort ein Gewitter. Bei ⚡⚡ wurden zwei- bis dreimal so oft Gewitterböen ab 30 kn gemessen wie bei ⚡; rund ein Drittel dieser Böen kam aber auch bei ⚡ vor. Für mehrere Tage im Voraus ist die Trefferquote geringer; für die Karibik und den Passat ist die Regel nicht geprüft.</li>
 <li><b>Vorhersage sicher / recht sicher / unsicher</b> beschreibt, wie einig sich Modelle und Ensemble sind (Breite des Unsicherheitsbands: unter 8 kn, 8–13 kn, darüber). Es ist keine Gefahrenstufe. Bei „unsicher“ den amtlichen Bericht lesen und mit Reserve planen.</li>
 <li><b>„in Spitzen x Bft“</b> nennt die Obergrenze des Unsicherheitsbands, wenn sie über der erwarteten Spanne liegt.</li>
 <li><b>📡 Gemessen</b>: jüngster Wert der besten Station im Umkreis von 35 km, höchstens 6 h alt (Bojen vor Küstenstationen vor Flughäfen). Flughäfen an Land messen meist weniger Wind als auf See.</li>
@@ -1221,7 +1242,7 @@ function subDetail(a,k){
   const st=+S.step; const sumPr=i=>{ let s=0,c=0; for(let j=Math.max(0,i-st+1);j<=i;j++){ if(C.pr[j]!=null){s+=C.pr[j];c++;} } return c?s:null; };
   h+=`<tr class="sep"><td class="lab">Regen mm</td>${ci.map((i,kk)=>{const v=sumPr(i); return `<td${dayCls(D.times,ci,kk)}>${v==null?'–':v<0.1?'':fmt1(v)}</td>`;}).join('')}</tr>`;
   h+=`<tr><td class="lab">Sicht km</td>${ci.map((i,kk)=>{const v=C.vis[i]; return `<td${dayCls(D.times,ci,kk)} style="${v!=null&&v<2000?'color:#ffb74d;font-weight:700':''}">${v==null?'–':v>=20000?'>20':fmt0(v/1000)}</td>`;}).join('')}</tr>`;
-  h+=`<tr><td class="lab" title="CAPE ≥ 800 J/kg">Gewitter</td>${ci.map((i,kk)=>{const v=C.cape[i]; return `<td${dayCls(D.times,ci,kk)}>${v==null?'–':v>=1500?'⚡⚡':v>=800?'⚡':''}</td>`;}).join('')}</tr>`;
+  h+=`<tr><td class="lab" title="⚡ Gewitter möglich, ⚡⚡ mit starken Böen">Gewitter</td>${ci.map((i,kk)=>{const g=C.gew.slice(Math.max(0,i-st+1),i+1).filter(x=>x!=null), v=g.length?Math.max(...g):null; return `<td${dayCls(D.times,ci,kk)}>${v==null?'–':v>1?'⚡⚡':v?'⚡':''}</td>`;}).join('')}</tr>`;
   h+=`</tbody></table></div>`;
   if(nV){
     const wcell=(hs,d,tp,attr)=> hs==null?`<td${attr}>–</td>`:`<td${attr} style="background:${waveCol(hs)};color:${waveTxt(hs)}">${arrow(d)}<b>${fmt1(hs)}</b>${tp!=null?`<em>${fmt0(tp)} s</em>`:''}</td>`;

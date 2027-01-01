@@ -27,6 +27,23 @@ Geprüft in zwei Prüfwochen (November/Dezember 2026) und einer laufenden Winter
 
 Schonung des Abruflimits von Open-Meteo: Ein vollständiger Bericht jünger als 3 Minuten wird nicht neu geholt, das Druckfeld der Großwetterlage höchstens einmal je Stunde, eine gescheiterte Quelle genau einmal erneut. Scheitert der Abruf, sagt die App warum (kein Netz, Abruflimit, Dienst nicht erreichbar) und zeigt den gespeicherten Bericht mit seinem Alter.
 
+## Gewitterhinweis in zwei Stufen (seit Version 3.1)
+
+- **Gewitter möglich (⚡):** CAPE ab 300 J/kg (Median) und bei mindestens einem Viertel der Modelle Regen ab 0,1 mm/h innerhalb von ± 3 h. Südlich von 24° N bleibt es bei 800 J/kg, dort ist die Regel nicht geprüft.
+- **Gewitter mit starken Böen möglich (⚡⚡):** zusätzlich mindestens 35 kn Windunterschied zwischen Boden und 500 hPa (gut 5 km Höhe), aus ICON und GFS. Fehlt der Höhenwind, bleibt es bei der ersten Stufe.
+- Gerechnet wird mit ECMWF, ICON und Météo-France, weil nur diese drei geprüft sind.
+
+Geprüft an 33 Küstenflughäfen (Mittelmeer, Kanaren, Nord- und Ostsee, Kanal), Mai 2025 bis Dezember 2026, je Ort und Tag, 1323 Gewittertage:
+
+| Regel | Tage mit Hinweis | angekündigte Gewittertage | Hinweis traf zu |
+|---|---|---|---|
+| bis 3.0: CAPE ab 800 | 3372 | 45 % | 18 % |
+| ab 3.1: CAPE ab 300 und Regen | 3001 | 78 % | 34 % |
+
+An Tagen mit ⚡⚡ wurden in 7,6 % der Fälle Gewitterböen ab 30 kn gemessen, mit ⚡ in 2,8 %. Die Schwellen wurden bis Juni 2026 festgelegt, die Gegenprobe ab Juli 2026 zeigt dasselbe Bild (85 % angekündigt, 35 % zugetroffen; 7,7 gegen 3,1 %). Hohe CAPE-Werte allein sagten starke Böen kaum besser voraus.
+
+Grenzen: Die Prüfung nutzt die jeweils jüngsten Vorhersagestunden, für mehrere Tage im Voraus ist die Güte geringer. Ein Flughafen meldet nur, was er selbst sieht; manches Gewitter in der Nähe fehlt. In der Nordsee, Ostsee und im Kanal war nur etwa jeder fünfte Hinweis richtig. Starke Gewitterböen sind selten (179 Fälle), rund ein Drittel der angekündigten kam bei ⚡. Skripte: `tools/gewitter/`.
+
 ## Testlauf vor jeder Veröffentlichung
 
 ```
