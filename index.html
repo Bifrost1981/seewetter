@@ -575,7 +575,7 @@ async function fetchRegion(R){
   let done=0; const prog=$('#prog');
   /* v2.9: Scheitert eine Quelle (Funkloch, Zeitüberschreitung), nach 1,5 s einmal neu versuchen – nicht bei Abruflimit, das würde es verlängern */
   const isLimit=m=>/limit|too many|429/i.test(m||'');
-  const holen=async j=>{ try{ return await getJSON(j.url); }catch(e){ const m=String(e.message||e); if(isLimit(m)) throw e; await new Promise(r=>setTimeout(r,1500)); return await getJSON(j.url); } };
+  const holen=async j=>{ try{ return await getJSON(j.url); }catch(e){ const m=String(e.message||e); if(isLimit(m)) throw e; await new Promise(r=>setTimeout(r,1500)); return await getJSON(j.url.replace('%2Cwind_speed_500hPa%2Cwind_direction_500hPa','')); } }; // v3.1: zweiter Versuch ohne Höhenwind, damit ein Modell nie daran scheitert
   const res=await Promise.all(jobs.map(j=>holen(j).then(r=>({...j,ok:true,r})).catch(e=>({...j,ok:false,err:String(e.message||e)})).finally(()=>{done++; if(prog) prog.textContent=`${done} / ${jobs.length} Quellen geladen…`;})));
   const list = r => Array.isArray(r) ? r : [r];
   const out={region:R, fetched:Date.now(), subs:[], syn:null};

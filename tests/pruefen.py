@@ -105,6 +105,7 @@ def main():
         if 'pressure_msl%2Cwind_speed_10m' in url and 'ecmwf_ifs025' in url: modus['druck'] += 1
         if modus['m'] == 'limit': return route.fulfill(status=429, body='{"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}', headers=J)
         if modus['m'] == 'aus': return route.abort()
+        if modus['m'] == 'hoehe' and '500hPa' in url: return route.fulfill(status=400, body='{"error":true,"reason":"Invalid variable"}', headers=J)
         if modus['m'] == 'wackel' and url not in modus['erst']: modus['erst'].add(url); return route.abort()
         route.fulfill(status=200, body=kunst(url), headers=J)
 
@@ -178,7 +179,10 @@ def main():
                 if ('Gewitter mit starken Böen' in text) == ohne or '40 kn' not in text: fehler.append(f'Gewitterhinweis im Kasten fehlt oder falsch (ohne Höhenwind={ohne})')
                 print('Gewitterstufen', 'ohne' if ohne else 'mit', 'Höhenwind:', ist)
                 if bilder: pg.locator('.warnbox').screenshot(path=os.path.join(OUT, f'gewitter-{int(ohne)}.png'))
-            modus_ohne_hoehe = False
+            modus_ohne_hoehe = False; modus.update(m='hoehe')   # Höhenwind abgelehnt: ICON und GFS müssen trotzdem da sein
+            pg.evaluate(f"localStorage.clear(); load(REGIONS.find(r=>r.id==='{g3}'),true)"); pg.wait_for_timeout(6000)
+            if not pg.evaluate("DATA.fehl===0&&!!DATA.subs[0].wind.dwd_icon_seamless&&!!DATA.subs[0].wind.ncep_gfs_seamless"): fehler.append('Höhenwind abgelehnt: ICON oder GFS fehlt')
+            modus.update(m='ok')
             # ---- Abläufe, einmal ----
             rid = ids[0]; STAERKE = 1.0; lade = lambda force: pg.evaluate(f"load(REGIONS.find(r=>r.id==='{rid}'),{force})")
             ban = lambda: ' | '.join(pg.locator('.banner').all_inner_texts())
