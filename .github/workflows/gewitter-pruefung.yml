@@ -1,0 +1,19 @@
+name: Gewitterprüfung
+on:
+  push:
+    branches: [gewitter-pruefung]
+    paths: ['tools/gewitter/holen.py']
+permissions:
+  contents: write
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python3 -u tools/gewitter/holen.py 2>&1 | tee protokoll.txt || true
+          mkdir aus; mv daten.json.gz protokoll.txt aus/ || true; cd aus
+          git init -q -b gewitter-daten; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "Prüfdaten Gewitter"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gewitter-daten
