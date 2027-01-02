@@ -113,7 +113,7 @@ table.mi th{color:var(--mut);font-weight:600}
 .subdot{width:10px;height:10px;border-radius:50%;background:#ff6f00;border:2px solid #fff;box-shadow:0 0 2px #000}
 .centers{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
 .centers span{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--bg2);border:1px solid var(--line)}
-.centers b.H{color:#64b5f6}.centers b.T{color:#ef9a9a}
+.centers b.H{color:#64b5f6}.centers b.T{color:#ef9a9a}.centers b.K{color:#ce93d8}
 /* Teilgebiete */
 .subc{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:10px 12px;margin-bottom:10px;scroll-margin-top:70px}
 .subc .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -251,6 +251,7 @@ const WAVE_MODELS = {
 const WIND_VARS = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation,visibility,cape,temperature_2m';
 /* v3.1: Höhenwind (500 hPa, gut 5 km Höhe) für die zweite Gewitterstufe – nur bei zwei Modellen, mit 10 Größen kostet das beim Abruflimit nichts extra */
 const windVars=id=>WIND_VARS+(id==='dwd_icon_seamless'||id==='ncep_gfs_seamless'?',wind_speed_500hPa,wind_direction_500hPa':'');
+const HOCH = ',geopotential_height_500hPa,temperature_500hPa'; // v3.2: Höhenkarte für Kaltlufttropfen, im selben Abruf wie das Druckfeld
 const WAVE_VARS = 'wave_height,wave_direction,wave_period,wave_peak_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period';
 const CUR_VARS  = 'ocean_current_velocity,ocean_current_direction,sea_surface_temperature,sea_level_height_msl';
 
@@ -451,7 +452,7 @@ const saveS = () => LS.set('settings', S);
 const OPEN = new Set();
 const OPENSUB = new Set(); // v3.0: aufgeklappte Teilgebiete
 let INFO_HTML='';
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 
 const BFT_UP=[1,4,7,11,17,22,28,34,41,48,56,64];
 const bft = kn => { if(kn==null||isNaN(kn)) return null; for(let i=0;i<BFT_UP.length;i++) if(kn<BFT_UP[i]) return i; return 12; };
@@ -570,12 +571,12 @@ async function fetchRegion(R){
   const G=synGridDef(R); const gl=[],go=[]; G.lats.forEach(a=>G.lons.forEach(o=>{gl.push(a);go.push(o);}));
   /* v3.0 (T1): Das Druckfeld (über 100 Gitterpunkte, zählt beim Abruflimit wie über 100 Abrufe) höchstens einmal je Stunde holen */
   const alt=LS.get(cacheKey(R),null);
-  const synAlt=(alt&&alt.syn&&alt.synAt&&Date.now()-alt.synAt<60*60*1000&&alt.synDays===days&&alt.syn.st===G.st&&alt.syn.lats.length===G.lats.length&&alt.syn.lons.length===G.lons.length&&alt.syn.lats[0]===G.lats[0]&&alt.syn.lons[0]===G.lons[0])?alt:null;
-  if(!synAlt) jobs.push({k:'g',id:'ecmwf_ifs025',url:'https://api.open-meteo.com/v1/forecast?'+qs({latitude:gl.join(','),longitude:go.join(','),timezone:'GMT',forecast_days:Math.min(days+1,8),hourly:'pressure_msl,wind_speed_10m,wind_direction_10m',models:'ecmwf_ifs025',wind_speed_unit:'kn'})});
+  const synAlt=(alt&&alt.syn&&alt.synAt&&alt.syn.snaps[0]&&alt.syn.snaps[0].z!==undefined&&Date.now()-alt.synAt<60*60*1000&&alt.synDays===days&&alt.syn.st===G.st&&alt.syn.lats.length===G.lats.length&&alt.syn.lons.length===G.lons.length&&alt.syn.lats[0]===G.lats[0]&&alt.syn.lons[0]===G.lons[0])?alt:null;
+  if(!synAlt) jobs.push({k:'g',id:'ecmwf_ifs025',url:'https://api.open-meteo.com/v1/forecast?'+qs({latitude:gl.join(','),longitude:go.join(','),timezone:'GMT',forecast_days:Math.min(days+1,8),hourly:'pressure_msl,wind_speed_10m,wind_direction_10m'+HOCH,models:'ecmwf_ifs025',wind_speed_unit:'kn'})});
   let done=0; const prog=$('#prog');
   /* v2.9: Scheitert eine Quelle (Funkloch, Zeitüberschreitung), nach 1,5 s einmal neu versuchen – nicht bei Abruflimit, das würde es verlängern */
   const isLimit=m=>/limit|too many|429/i.test(m||'');
-  const holen=async j=>{ try{ return await getJSON(j.url); }catch(e){ const m=String(e.message||e); if(isLimit(m)) throw e; await new Promise(r=>setTimeout(r,1500)); return await getJSON(e.name==='Error'?j.url.replace('%2Cwind_speed_500hPa%2Cwind_direction_500hPa',''):j.url); } }; // v3.1: Lehnt der Dienst die Abfrage ab (kein Funkloch), zweiter Versuch ohne Höhenwind – ein Modell soll nie daran scheitern
+  const holen=async j=>{ try{ return await getJSON(j.url); }catch(e){ const m=String(e.message||e); if(isLimit(m)) throw e; await new Promise(r=>setTimeout(r,1500)); return await getJSON(e.name==='Error'?j.url.replace('%2Cwind_speed_500hPa%2Cwind_direction_500hPa','').replace(encodeURIComponent(HOCH),''):j.url); } }; // v3.1: Lehnt der Dienst die Abfrage ab (kein Funkloch), zweiter Versuch ohne Höhenwind – ein Modell soll nie daran scheitern
   const res=await Promise.all(jobs.map(j=>holen(j).then(r=>({...j,ok:true,r})).catch(e=>({...j,ok:false,err:String(e.message||e)})).finally(()=>{done++; if(prog) prog.textContent=`${done} / ${jobs.length} Quellen geladen…`;})));
   const list = r => Array.isArray(r) ? r : [r];
   const out={region:R, fetched:Date.now(), subs:[], syn:null};
@@ -654,9 +655,11 @@ function processSyn(G,arr){
   let i0=t.findIndex(x=>x>=nowU); if(i0<0) i0=0;
   const offs=[0,12,24,48,72,96,120,144].filter(h=>h<=DAYS()*24 && i0+h<t.length);
   const snaps=offs.map(h=>{
-    const idx=i0+h; const p=[],ws=[],wd=[];
-    for(let i=0;i<nLa;i++){ const rp=[],rw=[],rd=[]; for(let j=0;j<nLo;j++){ const H=arr[i*nLo+j].hourly; rp.push(H.pressure_msl[idx]); rw.push(H.wind_speed_10m?H.wind_speed_10m[idx]:null); rd.push(H.wind_direction_10m?H.wind_direction_10m[idx]:null); } p.push(rp); ws.push(rw); wd.push(rd); }
-    return {h, tUtc:t[idx], p, ws, wd};
+    const idx=i0+h; const p=[],ws=[],wd=[]; let z=[],t5=[];
+    for(let i=0;i<nLa;i++){ const rp=[],rw=[],rd=[]; for(let j=0;j<nLo;j++){ const H=arr[i*nLo+j].hourly; rp.push(H.pressure_msl[idx]); rw.push(H.wind_speed_10m?H.wind_speed_10m[idx]:null); rd.push(H.wind_direction_10m?H.wind_direction_10m[idx]:null); } p.push(rp); ws.push(rw); wd.push(rd);
+      const hol=(k,f)=>G.lons.map((_,j)=>{ const a=arr[i*nLo+j].hourly[k]; return a&&a[idx]!=null?Math.round(a[idx]*f)/f:null; }); z.push(hol('geopotential_height_500hPa',1)); t5.push(hol('temperature_500hPa',10)); }
+    if([...z,...t5].some(r=>r.some(x=>x==null))) z=t5=null; // Höhenkarte nur, wenn sie vollständig ist
+    return {h, tUtc:t[idx], p, ws, wd, z, t5};
   });
   return {lats:G.lats, lons:G.lons, st:G.st, snaps};
 }
@@ -781,13 +784,37 @@ function regime(tag,g,lat){
   if(inR(d,320,30)) return {n:`Nordlage (${w})`, t:'Kühle Luft aus Norden, Schauer und Böen möglich; Südküsten im Lee, Nordküsten mit Seegang.'};
   return {n:`Südlage (${w})`, t:'Warme Luft aus Süden, häufig vor einem herannahenden Tief – auf Winddrehung und Druckfall achten.'};
 }
+/* v3.2: Kaltlufttropfen = abgeschlossenes Höhentief mit kaltem Kern, dem am Boden kein deutliches Tief entspricht.
+   Höhe 500 hPa: tiefster Punkt im Umkreis von rund 300 km, auf einem Ring (400, 550 oder 700 km) überall mindestens 20 m höher; im Kern mindestens 1,5 K kälter als auf dem 700-km-Ring;
+   Bodendruck im Kern weniger als 6 hPa unter dem Ring. Geprüft an 20 Monaten (README). */
+const KLT_KM=500;
+function kaltluft(syn,snap,F){
+  if(!snap.z||!snap.t5) return []; const Z=fineGrid(syn,{p:snap.z}), T=fineGrid(syn,{p:snap.t5});
+  const wert=(G,la,lo)=>{ const y=(la-G.lat0)/G.d, x=(lo-G.lon0)/G.d; if(y<0||x<0||y>G.NI-1||x>G.NJ-1) return null; const i=Math.min(Math.floor(y),G.NI-2), j=Math.min(Math.floor(x),G.NJ-2), a=y-i, b=x-j, v=G.v;
+    return v[i][j]*(1-a)*(1-b)+v[i+1][j]*a*(1-b)+v[i][j+1]*(1-a)*b+v[i+1][j+1]*a*b; };
+  const ring=(G,la,lo,km)=>{ const o=[]; for(let k=0;k<24;k++){ const w=k*Math.PI/12; const x=wert(G,la+km*Math.sin(w)/111.2,lo+km*Math.cos(w)/111.2/Math.cos(la*Math.PI/180)); if(x!=null) o.push(x); } return o; };
+  const mit=a=>a.reduce((x,y)=>x+y,0)/a.length; const out=[]; const ry=Math.round(3/Z.d), rx=Math.round(4/Z.d);
+  for(let I=ry;I<Z.NI-ry;I++) for(let J=rx;J<Z.NJ-rx;J++){ const x=Z.v[I][J]; let ok=true;
+    for(let a=-ry;a<=ry&&ok;a++) for(let b=-rx;b<=rx;b++) if(Z.v[I+a][J+b]<x){ ok=false; break; }
+    if(!ok) continue; const la=Z.lat0+I*Z.d, lo=Z.lon0+J*Z.d;
+    const tief=Math.max(...[400,550,700].map(km=>{ const R=ring(Z,la,lo,km); return R.length>=20?Math.min(...R)-x:-99; })); if(tief<20) continue;
+    if(mit(ring(T,la,lo,700))-Math.min(T.v[I][J],...ring(T,la,lo,150))<1.5) continue;
+    if(mit(ring(F,la,lo,700))-Math.min(F.v[I][J],...ring(F,la,lo,250))>=6) continue;
+    out.push({lat:la,lon:lo,tief}); }
+  out.sort((a,b)=>b.tief-a.tief); const res=[]; out.forEach(c=>{ if(!res.some(q=>distKm(q.lat,q.lon,c.lat,c.lon)<600)) res.push(c); });
+  return res;
+}
 function analyseSyn(DATA){
   const syn=DATA.syn; if(!syn||!syn.snaps.length) return null;
   const R=DATA.region, c=center(R), tag=R.tag;
   const off=DATA.off||0;
   const loc = tU => { const d=new Date(Date.parse(tU+':00Z')+off*1000).toISOString().slice(0,16); return tLabel(d); };
-  const A=syn.snaps.map(s=>{ const F=fineGrid(syn,s); return {s,F,centers:findCenters(F),g:geostrophic(F,c.lat,c.lon)}; });
+  const A=syn.snaps.map(s=>{ const F=fineGrid(syn,s); return {s,F,centers:findCenters(F),klt:kaltluft(syn,s,F),g:geostrophic(F,c.lat,c.lon)}; });
   const a0=A[0]; const out={snaps:A, loc, text:[], regime:null};
+  { // v3.2: erster Kaltlufttropfen nahe am Revier, mit Zeit und Lage
+    for(const sn of A){ const k=sn.klt.map(x=>({...x,d:Math.min(...R.subs.map(u=>distKm(u.lat,u.lon,x.lat,x.lon)))})).sort((a,b)=>a.d-b.d)[0];
+      if(k&&k.d<KLT_KM){ const ende=A.filter(y=>y.s.h>=sn.s.h&&y.klt.some(x=>R.subs.some(u=>distKm(u.lat,u.lon,x.lat,x.lon)<KLT_KM))).pop();
+        out.klt={h:sn.s.h, text:`${sn.s.h?'Ab '+loc(sn.s.tUtc):'Jetzt'} liegt ein Kaltlufttropfen ${placePhrase(k.lat,k.lon)}, ${k.d<100?'direkt über dem Revier':'rund '+Math.round(k.d/1.852/25)*25+' sm vom Revier entfernt'}${ende!==sn?`; in der Nähe bis mindestens ${loc(ende.s.tUtc)}`:''}. In seiner Nähe sind Gewitter gut doppelt so häufig wie sonst, auch wenn die Bodenkarte ruhig aussieht.`}; break; } } }
   const infl = cs => cs.map(x=>{ const d=distKm(c.lat,c.lon,x.lat,x.lon); return {...x,d,score:(Math.abs(x.p-1013)+3)/(d/1000+0.6)}; }).sort((a,b)=>b.score-a.score);
   const C0=infl(a0.centers); const H=C0.find(x=>x.type==='H'), T=C0.find(x=>x.type==='T');
   const desc = x => `ein ${sysName(x)} mit ${Math.round(x.p)} hPa ${x.edge?'(Kern am Kartenrand) ':''}${placePhrase(x.lat,x.lon)}`;
@@ -868,6 +895,16 @@ function gewitter(D,use){
     out.push(sch!=null&&sch>=35?2:1); }
   return out;
 }
+/* v3.2: Kreuzsee je Stunde: Windsee und Dünung laufen mindestens 40° auseinander, sind ähnlich hoch (die kleinere ≥ 60 % der größeren) und zusammen mindestens 2 m hoch.
+   Météo-France (deckt alle Reviere ab), sonst EWAM. Schwellen nach der Fachliteratur gesetzt, an Unfällen oder Messungen nicht geprüft. */
+function kreuzsee(D,vuse){
+  const id=['meteofrance_wave','ewam'].find(x=>vuse.includes(x)&&D.wave[x].wwh.some(v=>v!=null)&&D.wave[x].swh.some(v=>v!=null)); const m=id&&D.wave[id];
+  return D.times.map((_,i)=>{ if(!m) return null; const a=m.wwh[i], b=m.swh[i], da=m.wwd[i], db=m.swd[i]; if(a==null||b==null||da==null||db==null) return null;
+    const w=Math.abs((da-db+540)%360-180), hs=Math.hypot(a,b); return w>=40&&hs>=2&&Math.min(a,b)>=0.6*Math.max(a,b)?{w,hs,a,b,da,db,pa:m.wwp[i],pb:m.swp[i]}:null; });
+}
+function kreuzZeile(D,C){ let b=-1; C.kreuz.forEach((k,i)=>{ if(k&&i<=90&&(b<0||k.hs>C.kreuz[b].hs)) b=i; }); if(b<0) return ''; const k=C.kreuz[b], t=i=>{ const x=D.times[i]; return dayLabel(x)+' '+(+x.slice(11,13))+' Uhr'; };
+  const e=C.kreuz.findIndex(x=>x), nah=k.pa&&k.pb&&Math.min(k.pa,k.pb)/Math.max(k.pa,k.pb)>=0.7;
+  return `Kreuzsee ab ${t(e)}, am höchsten ${t(b)}: Windsee aus ${dirName(k.da)} ${fmt1(k.a)} m und Dünung aus ${dirName(k.db)} ${fmt1(k.b)} m, Winkel ${Math.round(k.w/5)*5}°${nah?', ähnliche Periode – dann sind einzelne besonders hohe Wellen wahrscheinlicher':''}`; }
 function consensus(D){
   const ids=Object.keys(D.wind).filter(id=>!S.hidden[id]); const use=ids.length?ids:Object.keys(D.wind);
   const vIds=Object.keys(D.wave).filter(id=>!S.hidden['v_'+id]); let vuse=vIds.length?vIds:Object.keys(D.wave);
@@ -882,7 +919,7 @@ function consensus(D){
     C.cape.push(median(use.map(id=>D.wind[id].cape[i])));
     const hs=vuse.map(id=>D.wave[id].hs[i]).filter(x=>x!=null); C.hs.push(hs.length?median(hs):null);
   }
-  C.gew=gewitter(D,use);
+  C.gew=gewitter(D,use); C.kreuz=kreuzsee(D,vuse);
   // v2.4: fester Aufschlag von 0,8 kn statt des Starkwindzuschlags von v2.3. In beiden Pruefwochen und im Winter
   // massen die Bojen in allen Windklassen rund 1 kn mehr; MAE 2,90->2,82 / 2,41->2,32 / 2,64->2,57 kn.
   C.wsRaw=C.ws.slice(); C.add=C.ws.map(c=>c==null?0:SEE_ADD);
@@ -910,7 +947,7 @@ function confidence(spr, ws){
 const PERIODS=[[0,12,'Nächste 12 h','0–12 h','sofort'],[12,24,'12–24 h','12–24 h','in 12–24 h'],[24,48,'24–48 h','24–48 h','in 24–48 h'],[48,72,'48–72 h','48–72 h','in 48–72 h'],[72,120,'Tag 4–5','Tag 4–5','an Tag 4–5'],[120,168,'Tag 6–7','Tag 6–7','an Tag 6–7']];
 /* v2.9: Hinweistexte an einer Stelle, in der Reihenfolge der Anzeige (wichtigstes zuerst) */
 const HZ={sturm:'Sturm (ab Bft 8) erwartet', sboe:'Sturmböen (ab Bft 9) erwartet', sturmM:'Sturm (ab Bft 8) möglich', stark:'Starkwind (Bft 6–7) erwartet',
-  starkM:'Starkwind (Bft 6–7) möglich', boe:'Starke Böen (ab Bft 7) erwartet', gewB:'Gewitter mit starken Böen möglich', druck:'Rascher Druckfall', see:'Grobe See (ab 2,5 m) erwartet', nebel:'Nebel (Sicht unter 1 km) möglich', gew:'Gewitter möglich'};
+  starkM:'Starkwind (Bft 6–7) möglich', boe:'Starke Böen (ab Bft 7) erwartet', gewB:'Gewitter mit starken Böen möglich', klt:'Kaltlufttropfen in der Nähe', druck:'Rascher Druckfall', see:'Grobe See (ab 2,5 m) erwartet', kreuz:'Kreuzsee (ab 2 m) möglich', nebel:'Nebel (Sicht unter 1 km) möglich', gew:'Gewitter möglich'};
 const HZ_ORD=Object.values(HZ);
 /* Ein Hinweis entfällt, wenn ein stärkerer derselben Art ihn einschließt (z. B. „Starkwind“ neben „Sturm erwartet“) */
 const HZ_COVER={[HZ.sturm]:[HZ.sboe,HZ.sturmM,HZ.stark,HZ.starkM,HZ.boe], [HZ.sboe]:[HZ.boe], [HZ.sturmM]:[HZ.starkM,HZ.boe], [HZ.stark]:[HZ.starkM,HZ.boe], [HZ.gewB]:[HZ.gew]};
@@ -941,6 +978,7 @@ function summarize(D,C){
     const gw=Math.max(0,...sl(C.gew)); if(gw) hz.push(['y',gw>1?HZ.gewB:HZ.gew]);
     const vis=sl(C.vis).filter(x=>x!=null); if(vis.length&&Math.min(...vis)<1000) hz.push(['y',HZ.nebel]);
     if(hs.length&&Math.max(...hs)>=2.5) hz.push(['y',HZ.see]);
+    if(sl(C.kreuz).some(x=>x)) hz.push(['y',HZ.kreuz]);
     let pf=0; const p=sl(C.p); for(let i=3;i<p.length;i++){ if(p[i]!=null&&p[i-3]!=null) pf=Math.min(pf,p[i]-p[i-3]); } if(pf<=-3) hz.push(['r',HZ.druck,`${fmt1(-pf)} hPa in 3 h`]);
     const bh=C.bhi?sl(C.bhi).filter(x=>x!=null):[]; const bhiMax=bh.length?Math.max(...bh):null; // v2.4: Obergrenze des Bands für „in Spitzen“
     /* v3.0 (K5): Erreichen die Spitzen des Bands Bft 8, steht immer mindestens „Sturm möglich“ – sonst widersprach „in Spitzen 8 Bft“ dem fehlenden Hinweis.
@@ -1077,6 +1115,11 @@ function render(){
   if(HINWEIS){ h+=`<div class="banner ok">ℹ︎ ${esc(HINWEIS)}</div>`; }
   const age=(Date.now()-DATA.fetched)/36e5; if(!OFFLINE&&age>6) h+=`<div class="banner">Bericht ist ${Math.round(age)} h alt – bitte aktualisieren.</div>`;
 
+  SYN = analyseSyn(DATA);
+  /* v3.2: Kaltlufttropfen in den nächsten 48 h als Hinweis je Teilgebiet (Kartentermine +0, +12, +24, +48 h → Zeitraum) */
+  if(SYN) AN.forEach(a=>{ const sn=SYN.snaps.find(x=>x.s.h<=48&&x.klt.some(k=>distKm(a.D.area.lat,a.D.area.lon,k.lat,k.lon)<KLT_KM)); if(!sn) return;
+    const q=sn.s.h===0?0:sn.s.h<24?1:2, p=a.P.find(x=>x.q===q)||a.P[a.P.length-1]; if(p) p.hz.push(['y',HZ.klt]); });
+
   /* --- Warnungen (aggregiert) --- */
   const hzMap=new Map();
   AN.forEach(a=>{ const first=new Map(), lvl=new Map(), whenQ=new Map();
@@ -1092,16 +1135,16 @@ function render(){
     h+=`<div class="sm mut" style="margin-top:4px">Maßgeblich sind die amtlichen Warnungen – siehe „Offizielle Seewetterberichte“.</div></div>`; }
 
   /* --- Großwetterlage --- */
-  SYN = analyseSyn(DATA);
   h+=`<section class="card syn"><h2>🌍 Großwetterlage</h2>`;
   if(SYN){
     if(SYN.regime) h+=`<div class="regime">${esc(SYN.regime.n)}</div>`;
     h+=`<p class="lead">${SYN.text.slice(0,2).map(esc).join(' ')}</p>`;
+    if(SYN.klt) h+=`<p class="sm"><b>Kaltlufttropfen:</b> ${esc(SYN.klt.text)}</p>`;
     if(SYN.text.length>2) h+=`<p class="sm"><b>Entwicklung:</b> ${SYN.text.slice(2).map(esc).join(' ')}${SYN.regLater && SYN.regime && SYN.regLater.n!==SYN.regime.n?` → Übergang zu: <b>${esc(SYN.regLater.n)}</b>`:''}</p>`;
     if(SNAPI>=SYN.snaps.length) SNAPI=0;
     h+=`<div class="legend" id="synT">${SYN.snaps.map((s,i)=>`<span class="chip ${i===SNAPI?'on':''}" data-i="${i}">${s.s.h?'+'+s.s.h+' h':'Jetzt'} · ${esc(SYN.loc(s.s.tUtc).replace(/^\S+ /,''))}</span>`).join('')}</div>`;
     h+=`<div id="synMap"></div><div class="centers" id="synC"></div>`;
-    h+=`<details class="fold"><summary>Mehr zur Lage und zur Karte</summary>${SYN.regime?`<p>${esc(SYN.regime.t)}</p>`:''}<p class="sm mut">Karte: ECMWF-Bodendruck, automatisch ausgewertet. Isobaren alle ${isoStep(SYN.snaps[SNAPI].F)} hPa · H = Hoch, T = Tief · Windfiedern: kurzer Strich 5 kn, langer 10 kn, Dreieck 50 kn; grau bis Bft 4, gelb Bft 5, orange Bft 6–7, rot ab Bft 8 · orange Punkte = Teilgebiete (antippen). Fronten zeigt die automatische Karte nicht – dafür die Analysekarten von Met Office oder DWD (unten verlinkt).</p></details>`;
+    h+=`<details class="fold"><summary>Mehr zur Lage und zur Karte</summary>${SYN.regime?`<p>${esc(SYN.regime.t)}</p>`:''}<p class="sm mut">Karte: ECMWF-Bodendruck, automatisch ausgewertet. Isobaren alle ${isoStep(SYN.snaps[SNAPI].F)} hPa · H = Hoch, T = Tief, K = Kaltlufttropfen (kaltes Tief in gut 5 km Höhe, am Boden kaum sichtbar) · Windfiedern: kurzer Strich 5 kn, langer 10 kn, Dreieck 50 kn; grau bis Bft 4, gelb Bft 5, orange Bft 6–7, rot ab Bft 8 · orange Punkte = Teilgebiete (antippen). Fronten zeigt die automatische Karte nicht – dafür die Analysekarten von Met Office oder DWD (unten verlinkt).</p></details>`;
   } else h+=`<p class="mut">Druckfeld nicht verfügbar${DATA.synErr?' ('+esc(DATA.synErr)+')':''}.</p>`;
   h+=`</section>`;
 
@@ -1156,6 +1199,7 @@ function render(){
     if(M) h+=`<div class="mbox">📡 ${esc(M.lang)}</div>`;
     if(hz.length) h+=`<div class="tg" style="margin-top:6px">${hz.map(x=>`${pkt(x)} ${esc(x)} <span class="mut">${esc(hzW.get(x))}</span>`).join('<br>')}</div>`;
     P.slice(0,AN.length>1?3:6).forEach(p=>{ h+=`<div class="ln"><span class="k">${esc(p.sh)}</span><span>💨 ${esc(windText(p,true))}${p.hs.length?`<br>🌊 ${esc(seaText(p,true))}`:''}</span></div>`; });
+    { const kz=kreuzZeile(a.D,a.C); if(kz) h+=`<div class="sm" style="margin:6px 0 0">✕ ${esc(kz)}</div>`; }
     { const dz=drehZeile(a.D,a.C); if(dz) h+=`<div class="sm" style="margin:6px 0 0">↻ ${esc(dz)}</div>`; }
     { const kz=kuesteZeile(a.D.area.name,P[0]); if(kz) h+=`<div class="sm mut" style="margin:4px 0 0">⚓ ${esc(kz)}</div>`; }
     h+=`<div class="more"><button class="btn s" data-det="${k}">${OPEN.has(k)?'Details schließen ▴':'Modellvergleich & Details ▾'}</button></div>`;
@@ -1180,6 +1224,8 @@ function render(){
   let inf='';
   inf+=`<div class="grp" style="margin-top:0">So liest du den Bericht</div><ul class="notes">
 <li><b>Hinweise</b> (🔴 erwartet, 🟡 möglich) entstehen aus dem Konsens der Modelle für die nächsten 48 h: Starkwind (Bft 6–7) möglich ab 20 kn, erwartet ab 22 kn; Sturm (ab Bft 8) möglich ab 29 kn oder wenn die Spitzen des Unsicherheitsbands 34 kn erreichen, erwartet ab 34 kn; Sturmböen ab 41 kn Böen; grobe See ab 2,5 m; Nebel bei Sicht unter 1 km; rascher Druckfall ab 3 hPa in 3 h.</li>
+<li><b>Kaltlufttropfen</b> (K auf der Karte): ein abgeschlossenes Tief mit kaltem Kern in gut 5 km Höhe, dem am Boden kein deutliches Tief entspricht. Der Hinweis kommt ab 500 km Abstand. In der Prüfung (33 Küstenflughäfen, 20 Monate) gab es dann an 17 % der Tage Gewitter, üblich wären 7 % gewesen. Weil das Kartengitter grob ist, fehlt knapp ein Drittel der Kaltlufttropfen, meist kleine.</li>
+<li><b>Kreuzsee</b>: Windsee und Dünung sind ähnlich hoch, zusammen mindestens 2 m, und laufen mindestens 40° auseinander. Die See ist dann unruhig und schwer auszusteuern. Die Schwellen folgen der Fachliteratur und sind nicht an Messungen geprüft; örtliche Kreuzsee hinter Inseln und an Kaps zeigt das Modell nicht.</li>
 <li><b>Gewitter</b>: „möglich“ (⚡), wenn die Luft labil genug ist (CAPE ab 300 J/kg, in den Tropen ab 800) und mindestens ein Modell Regen in der Nähe der Stunde rechnet; „mit starken Böen möglich“ (⚡⚡), wenn außerdem der Wind in gut 5 km Höhe um mindestens 35 kn vom Bodenwind abweicht. Geprüft an 33 Küstenflughäfen (Mai 2025 bis Dezember 2026) mit sehr kurzfristigen Vorhersagen: Von den Gewittertagen waren 78 % angekündigt, an rund einem von drei angekündigten Tagen gab es am Ort ein Gewitter. Bei ⚡⚡ wurden zwei- bis dreimal so oft Gewitterböen ab 30 kn gemessen wie bei ⚡; rund ein Drittel dieser Böen kam aber auch bei ⚡ vor. Für mehrere Tage im Voraus ist die Trefferquote geringer; für die Karibik und den Passat ist die Regel nicht geprüft.</li>
 <li><b>Vorhersage sicher / recht sicher / unsicher</b> beschreibt, wie einig sich Modelle und Ensemble sind (Breite des Unsicherheitsbands: unter 8 kn, 8–13 kn, darüber). Es ist keine Gefahrenstufe. Bei „unsicher“ den amtlichen Bericht lesen und mit Reserve planen.</li>
 <li><b>„in Spitzen x Bft“</b> nennt die Obergrenze des Unsicherheitsbands, wenn sie über der erwarteten Spanne liegt.</li>
@@ -1359,7 +1405,7 @@ const barbCol = kn => kn==null?'#546e7a': kn<17?'#455a64': kn<22?'#b8860b': kn<3
 function drawSynMap(){
   const el=$('#synMap'); if(!el||!SYN) return; const sn=SYN.snaps[SNAPI]; const F=sn.F; const syn=DATA.syn, s=syn.snaps[SNAPI];
   const cs=sn.centers.slice().sort((a,b)=>a.type.localeCompare(b.type)||(a.type==='H'?b.p-a.p:a.p-b.p));
-  $('#synC').innerHTML=cs.map(c=>`<span><b class="${c.type}">${c.type} ${Math.round(c.p)}</b> ${esc(sysName(c)!=='Hoch'&&sysName(c)!=='Tief'?sysName(c)+' – ':'')}${esc(placePhrase(c.lat,c.lon))}${c.edge?' (Rand)':''}</span>`).join('')||'<span class="mut">keine ausgeprägten Zentren</span>';
+  $('#synC').innerHTML=cs.map(c=>`<span><b class="${c.type}">${c.type} ${Math.round(c.p)}</b> ${esc(sysName(c)!=='Hoch'&&sysName(c)!=='Tief'?sysName(c)+' – ':'')}${esc(placePhrase(c.lat,c.lon))}${c.edge?' (Rand)':''}</span>`).concat(sn.klt.map(c=>`<span><b class="K">K</b> Kaltlufttropfen – ${esc(placePhrase(c.lat,c.lon))}</span>`)).join('')||'<span class="mut">keine ausgeprägten Zentren</span>';
   const la0=syn.lats[0], la1=syn.lats[syn.lats.length-1], lo0=syn.lons[0], lo1=syn.lons[syn.lons.length-1];
   const k=Math.cos((la0+la1)/2*Math.PI/180);
   const W=Math.max(300,Math.round(el.clientWidth||340)); const maxH=Math.min(560,Math.round(W*1.35));
@@ -1399,6 +1445,7 @@ function drawSynMap(){
     // Hoch/Tief
     sn.centers.forEach(c=>{ const x=Math.max(14,Math.min(W-14,X(c.lon))), y=Math.max(30,Math.min(H-24,Y(c.lat))); const col=c.type==='H'?'#1d4fbf':'#c62828';
       g+=`<g stroke="#f7f9fa" stroke-width="4" paint-order="stroke" text-anchor="middle"><text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" font-size="22" font-weight="800" fill="${col}">${c.type}</text><text x="${x.toFixed(1)}" y="${(y+19).toFixed(1)}" font-size="11" font-weight="700" fill="${col}">${Math.round(c.p)}</text></g>`; });
+    sn.klt.forEach(c=>{ const x=Math.max(14,Math.min(W-14,X(c.lon))), y=Math.max(30,Math.min(H-24,Y(c.lat))); g+=`<text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" text-anchor="middle" stroke="#f7f9fa" stroke-width="4" paint-order="stroke" font-size="20" font-weight="800" fill="#7b3fb5">K</text>`; });
     // Zeitstempel
     const ts=`ECMWF · ${s.h?'+'+s.h+' h · ':'Analyse · '}${SYN.loc(s.tUtc)}`;
     g+=`<rect x="6" y="6" width="${ts.length*5.6+14}" height="18" rx="5" fill="rgba(255,255,255,.85)"/><text x="13" y="19" font-size="10.5" font-weight="600" fill="#33475b">${esc(ts)}</text>`;

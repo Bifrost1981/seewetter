@@ -28,8 +28,12 @@ OUT = os.path.join(ROOT, 'tests', 'out')
 PORT = 8799
 LAND_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json'
 LAND_FILE = os.path.join(OUT, 'land-50m.json')
+tropfen = False
 modus_ohne_hoehe = False   # True: Höhenwind fehlt (dann nur Stufe 1)
 STAERKE = 1.0   # Faktor auf den Wind; wird je Durchgang gesetzt
+
+
+def tropf(la, lo, la0, lo0): return ((la - la0 + 1) ** 2 + ((lo - lo0 - 1) * 0.75) ** 2) / 14
 
 
 def kunst(url):
@@ -65,6 +69,13 @@ def kunst(url):
             elif v == 'cape': H[v] = [900 if (k <= 2 and 40 <= i <= 44) else 50 for i in range(n)]
             elif v == 'wind_speed_500hPa': H[v] = [None] * n if modus_ohne_hoehe else [base[i] + (60 if k == 0 else 10) for i in range(n)]
             elif v == 'wind_direction_500hPa': H[v] = [round(x) for x in dirn]
+            # Gebiet 3: Kreuzsee (Windsee 1,8 m und Dünung 1,6 m, 60° auseinander)
+            elif k == 3 and v == 'wind_wave_height': H[v] = [1.8 if 30 <= i <= 47 else 0.2 for i in range(n)]
+            elif k == 3 and v == 'swell_wave_height': H[v] = [1.6] * n
+            elif k == 3 and v == 'swell_wave_direction': H[v] = [round((d + 75) % 360) for d in dirn]
+            # Höhenkarte: Gefälle nach Norden, mit tropfen=True ein kaltes Höhentief südöstlich der Mitte
+            elif v == 'geopotential_height_500hPa': H[v] = [round(5750 - 9 * (la - la0) - (150 * math.exp(-tropf(la, lo, la0, lo0)) if tropfen else 0))] * n
+            elif v == 'temperature_500hPa': H[v] = [round(-16 - 0.4 * (la - la0) - (7 * math.exp(-tropf(la, lo, la0, lo0)) if tropfen else 0), 1)] * n
             elif v in ('wave_height', 'wind_wave_height'): H[v] = [round(0.3 + (x / 11) ** 2 * (0.7 if v[0:4] == 'wind' else 1), 2) for x in base]
             elif v == 'swell_wave_height': H[v] = [round(0.8 + 0.3 * math.sin(i / 20), 2) for i in range(n)]
             elif v.endswith('direction'): H[v] = [round((d + 15) % 360) for d in dirn]
@@ -183,6 +194,19 @@ def main():
             pg.evaluate(f"localStorage.clear(); load(REGIONS.find(r=>r.id==='{g3}'),true)"); pg.wait_for_timeout(6000)
             if not pg.evaluate("DATA.fehl===0&&!!DATA.subs[0].wind.dwd_icon_seamless&&!!DATA.subs[0].wind.ncep_gfs_seamless"): fehler.append('Höhenwind abgelehnt: ICON oder GFS fehlt')
             modus.update(m='ok')
+            # ---- Kaltlufttropfen und Kreuzsee (v3.2) ----
+            global tropfen
+            g4 = pg.evaluate("REGIONS.filter(r=>r.subs.length>3&&r.id!=='passat').map(r=>r.id)")[0]
+            for an in (True, False):
+                tropfen = an; STAERKE = 0.5
+                pg.evaluate(f"localStorage.clear(); load(REGIONS.find(r=>r.id==='{g4}'),true)"); pg.wait_for_timeout(3500)
+                e = pg.evaluate("({k:SYN.snaps[0].klt.length, t:SYN.klt?SYN.klt.text:'', m:[...document.querySelectorAll('#synMap svg text')].some(x=>x.textContent==='K'), z:DATA.subs.slice(0,5).map(D=>consensus(D).kreuz.filter(x=>x).length), zeile:kreuzZeile(DATA.subs[3],consensus(DATA.subs[3]))})")
+                text = pg.locator('.warnbox').inner_text()
+                if bool(e['k']) != an or bool(e['t']) != an or e['m'] != an or ('Kaltlufttropfen in der Nähe' in text) != an: fehler.append(f'Kaltlufttropfen {an}: {e}')
+                if not e['z'][3] or any(e['z'][:3]) or 'Kreuzsee (ab 2 m)' not in text: fehler.append(f'Kreuzsee: {e}')
+                print('Kaltlufttropfen', an, e)
+                if bilder: pg.screenshot(path=os.path.join(OUT, f'klt-{int(an)}.png'), full_page=True)
+            tropfen = False
             # ---- Abläufe, einmal ----
             rid = ids[0]; STAERKE = 1.0; lade = lambda force: pg.evaluate(f"load(REGIONS.find(r=>r.id==='{rid}'),{force})")
             ban = lambda: ' | '.join(pg.locator('.banner').all_inner_texts())

@@ -44,6 +44,19 @@ An Tagen mit ⚡⚡ wurden in 7,6 % der Fälle Gewitterböen ab 30 kn gemessen, 
 
 Grenzen: Die Prüfung nutzt die jeweils jüngsten Vorhersagestunden, für mehrere Tage im Voraus ist die Güte geringer. Ein Flughafen meldet nur, was er selbst sieht; manches Gewitter in der Nähe fehlt. In der Nordsee, Ostsee und im Kanal war nur etwa jeder fünfte Hinweis richtig. Starke Gewitterböen sind selten (179 Fälle), rund ein Drittel der angekündigten kam bei ⚡. Skripte: `tools/gewitter/`.
 
+## Kaltlufttropfen und Kreuzsee (seit Version 3.2)
+
+**Kaltlufttropfen** (K auf der Karte, Hinweis ab 500 km Abstand): abgeschlossenes Tief in 500 hPa (auf einem Ring von 400 bis 700 km überall mindestens 20 m höher), Kern mindestens 1,5 K kälter als auf dem 700-km-Ring, Bodendruck im Kern weniger als 6 hPa unter dem Ring. Grundlage ist ECMWF 0,25° auf dem Gitter des Druckfelds (3 bis 4° Abstand), im selben Abruf.
+
+Geprüft mit 20 Monaten (Mai 2025 bis Dezember 2026) an 33 Küstenflughäfen auf dem 4°-Gitter:
+
+- Lag ein Kaltlufttropfen näher als 500 km (886 Tage), gab es an 17 % der Tage Gewitter; nach Ort und Monat zu erwarten waren 7 %. Bis Juni 2026 Faktor 2,6, in der Gegenprobe ab Juli 2026 Faktor 2,0.
+- Häufigere starke Böen (ab 30 kn) waren in der Nähe von Kaltlufttropfen nicht nachweisbar.
+- Gegenüber einem 1°-Gitter findet das grobe Gitter 71 % der Kaltlufttropfen. Nur 8 von 1419 gefundenen Höhentiefs hatten dort keine Entsprechung.
+- Geprüft sind kurzfristige Vorhersagen; bei mehreren Tagen Vorlauf ist die Lage unsicherer.
+
+**Kreuzsee**: Windsee und Dünung laufen mindestens 40° auseinander, die kleinere hat mindestens 60 % der Höhe der größeren, zusammen mindestens 2 m (Météo-France, sonst EWAM). Im Vergleichszeitraum traf das im westlichen Mittelmeer an 2 bis 7 % der Tage zu, in der Biskaya an 16 %, vor Irland an 29 %. Die Schwellen sind nach der Fachliteratur gesetzt (Zhang und Li 2017, Toffoli u. a. 2005), nicht an Unfällen oder Messungen geprüft. Météo-France und EWAM sehen Kreuzsee oft nicht am selben Tag.
+
 ## Testlauf vor jeder Veröffentlichung
 
 ```
