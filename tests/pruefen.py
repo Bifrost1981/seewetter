@@ -116,6 +116,7 @@ def main():
         if 'pressure_msl%2Cwind_speed_10m' in url and 'ecmwf_ifs025' in url: modus['druck'] += 1
         if modus['m'] == 'limit': return route.fulfill(status=429, body='{"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}', headers=J)
         if modus['m'] == 'aus': return route.abort()
+        if modus['m'] == 'voll' and url not in modus['erst']: modus['erst'].add(url); return route.fulfill(status=429, body='{"error":true,"reason":"Too many concurrent requests"}', headers=J)
         if modus['m'] == 'hoehe' and '500hPa' in url: return route.fulfill(status=400, body='{"error":true,"reason":"Invalid variable"}', headers=J)
         if modus['m'] == 'wackel' and url not in modus['erst']: modus['erst'].add(url); return route.abort()
         route.fulfill(status=200, body=kunst(url), headers=J)
@@ -212,6 +213,8 @@ def main():
             ban = lambda: ' | '.join(pg.locator('.banner').all_inner_texts())
             pg.evaluate("localStorage.clear()"); modus.update(m='wackel', n=0, erst=set()); lade('true'); pg.wait_for_timeout(6000)
             if pg.evaluate("DATA.fehl") != 0: fehler.append('zweiter Versuch je Quelle: es fehlen Quellen')
+            pg.evaluate("localStorage.clear()"); modus.update(m='voll', erst=set()); lade('true'); pg.wait_for_timeout(9000)
+            if pg.evaluate("DATA.fehl") != 0 or not pg.evaluate("!!DATA.subs[0].wind.dwd_icon_seamless.ho.some(x=>x!=null)&&!!DATA.syn.snaps[0].z"): fehler.append('zu viele Abrufe gleichzeitig: Quelle oder Höhenwerte fehlen')
             modus.update(m='ok', n=0); pg.click('#bReload'); pg.wait_for_timeout(1500)
             if modus['n'] or 'vollständig' not in ban(): fehler.append(f"Neuladen-Sperre: {modus['n']} Abrufe, Banner „{ban()}“")
             modus.update(n=0, druck=0); lade('true'); pg.wait_for_timeout(3000)

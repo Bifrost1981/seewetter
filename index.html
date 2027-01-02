@@ -452,7 +452,7 @@ const saveS = () => LS.set('settings', S);
 const OPEN = new Set();
 const OPENSUB = new Set(); // v3.0: aufgeklappte Teilgebiete
 let INFO_HTML='';
-const APP_VERSION='3.2';
+const APP_VERSION='3.2.1';
 
 const BFT_UP=[1,4,7,11,17,22,28,34,41,48,56,64];
 const bft = kn => { if(kn==null||isNaN(kn)) return null; for(let i=0;i<BFT_UP.length;i++) if(kn<BFT_UP[i]) return i; return 12; };
@@ -575,8 +575,12 @@ async function fetchRegion(R){
   if(!synAlt) jobs.push({k:'g',id:'ecmwf_ifs025',url:'https://api.open-meteo.com/v1/forecast?'+qs({latitude:gl.join(','),longitude:go.join(','),timezone:'GMT',forecast_days:Math.min(days+1,8),hourly:'pressure_msl,wind_speed_10m,wind_direction_10m'+HOCH,models:'ecmwf_ifs025',wind_speed_unit:'kn'})});
   let done=0; const prog=$('#prog');
   /* v2.9: Scheitert eine Quelle (Funkloch, Zeitüberschreitung), nach 1,5 s einmal neu versuchen – nicht bei Abruflimit, das würde es verlängern */
-  const isLimit=m=>/limit|too many|429/i.test(m||'');
-  const holen=async j=>{ try{ return await getJSON(j.url); }catch(e){ const m=String(e.message||e); if(isLimit(m)) throw e; await new Promise(r=>setTimeout(r,1500)); return await getJSON(e.name==='Error'?j.url.replace('%2Cwind_speed_500hPa%2Cwind_direction_500hPa','').replace(encodeURIComponent(HOCH),''):j.url); } }; // v3.1: Lehnt der Dienst die Abfrage ab (kein Funkloch), zweiter Versuch ohne Höhenwind – ein Modell soll nie daran scheitern
+  const isVoll=m=>/concurrent/i.test(m||''), isLimit=m=>!isVoll(m)&&/limit|too many|429/i.test(m||''); // isVoll: zu viele Abrufe gleichzeitig – kein Abruflimit, kurz warten hilft
+  /* v3.2: höchstens fünf Abrufe gleichzeitig, sonst weist Open-Meteo einzelne Modelle ab */
+  let frei=5; const warte=[]; const platz=async f=>{ if(frei>0) frei--; else await new Promise(r=>warte.push(r)); try{ return await f(); } finally { if(warte.length) warte.shift()(); else frei++; } };
+  const holen=async j=>{ for(let n=0;;n++){ try{ return await platz(()=>getJSON(j.url)); }catch(e){ const m=String(e.message||e); if(isLimit(m)||n>=(isVoll(m)?4:1)) throw e;
+    if(e.name==='Error'&&!isVoll(m)) j.url=j.url.replace('%2Cwind_speed_500hPa%2Cwind_direction_500hPa','').replace(encodeURIComponent(HOCH),''); // v3.1: Lehnt der Dienst die Abfrage ab (kein Funkloch), zweiter Versuch ohne Höhenwerte – ein Modell soll nie daran scheitern
+    await new Promise(r=>setTimeout(r,1500*(n+1))); } } };
   const res=await Promise.all(jobs.map(j=>holen(j).then(r=>({...j,ok:true,r})).catch(e=>({...j,ok:false,err:String(e.message||e)})).finally(()=>{done++; if(prog) prog.textContent=`${done} / ${jobs.length} Quellen geladen…`;})));
   const list = r => Array.isArray(r) ? r : [r];
   const out={region:R, fetched:Date.now(), subs:[], syn:null};
