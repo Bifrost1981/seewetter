@@ -1,0 +1,14 @@
+geopotential_height_500hPa 0.0 4786.0 6021.0
+temperature_500hPa 0.0 -48.766666 4.45
+pressure_msl 0.0 931.2 1048.4
+['dwd_ewam', 'dwd_gwam', 'ecmwf_wam', 'ecmwf_wam025', 'meteofrance_wave', 'ncep_gfswave016', 'ncep_gfswave025']
+meteofrance_wave ['secondary_swell_wave_direction', 'secondary_swell_wave_height', 'secondary_swell_wave_period', 'static', 'swell_wave_direction', 'swell_wave_height', 'swell_wave_period', 'wave_direction', 'wave_height', 'wave_period', 'wind_wave_direction', 'wind_wave_height', 'wind_wave_period']
+{'chunk_time_length': 120, 'crs_wkt': 'GEOGCRS["WGS 84",\n    DATUM["World Geodetic System 1984",\n        ELLIPSOID["WGS 84",6378137,298.257223563]],\n    CS[ellipsoidal,2],\n        AXIS["latitude",north],\n        AXIS["longitude",east],\n        ANGLEUNIT["degree",0.0174532925199433]\n    USAGE[\n        SCOPE["grid"],\n        BBOX[-80.0,-180.0,90.0,179.91669]]]', 'data_end_time': 1799636400, 'last_run_availability_time': 1798848293, 'last_run_initialisation_time': 1798804800, 'last_run_modification_time': 1798848293, 'temporal_resolution_seconds': 10800, 'update_interval_seconds': 43200}
+129 data/meteofrance_wave/wave_height/chunk_1260.om data/meteofrance_wave/wave_height/chunk_1388.om
+meteofrance_wave {(2041, 4320, 120)} 0 []
+{'wave_height': 0.0, 'wind_wave_height': 0.0, 'wind_wave_direction': 0.0, 'wind_wave_period': 0.0, 'swell_wave_height': 0.0, 'swell_wave_direction': 0.0, 'swell_wave_period': 0.0, 'wave_direction': 0.0}
+dwd_ewam ['static', 'swell_wave_direction', 'swell_wave_height', 'swell_wave_peak_period', 'swell_wave_period', 'wave_direction', 'wave_height', 'wave_period', 'wind_wave_direction', 'wind_wave_height', 'wind_wave_peak_period', 'wind_wave_period']
+{'chunk_time_length': 199, 'crs_wkt': 'GEOGCRS["WGS 84",\n    DATUM["World Geodetic System 1984",\n        ELLIPSOID["WGS 84",6378137,298.257223563]],\n    CS[ellipsoidal,2],\n        AXIS["latitude",north],\n        AXIS["longitude",east],\n        ANGLEUNIT["degree",0.0174532925199433]\n    USAGE[\n        SCOPE["grid"],\n        BBOX[30.0,-10.5,66.0,42.0]]]', 'data_end_time': 1799132400, 'last_run_availability_time': 1798862026, 'last_run_initialisation_time': 1798848000, 'last_run_modification_time': 1798862026, 'temporal_resolution_seconds': 3600, 'update_interval_seconds': 43200}
+197 data/dwd_ewam/wave_height/chunk_2315.om data/dwd_ewam/wave_height/chunk_2511.om
+dwd_ewam {(721, 526, 199)} 0 []
+{'wave_height': 0.16666666666666666, 'wind_wave_height': 0.16666666666666666, 'wind_wave_direction': 0.16666666666666666, 'wind_wave_period': 0.16666666666666666, 'swell_wave_height': 0.16666666666666666, 'swell_wave_direction': 0.16666666666666666, 'swell_wave_period': 0.16666666666666666, 'wave_direction': 0.16666666666666666}
