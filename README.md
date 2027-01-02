@@ -55,7 +55,7 @@ Geprüft mit 20 Monaten (Mai 2025 bis Dezember 2026) an 33 Küstenflughäfen auf
 - Gegenüber einem 1°-Gitter findet das grobe Gitter 71 % der Kaltlufttropfen. Nur 8 von 1419 gefundenen Höhentiefs hatten dort keine Entsprechung.
 - Geprüft sind kurzfristige Vorhersagen; bei mehreren Tagen Vorlauf ist die Lage unsicherer.
 
-**Kreuzsee**: Windsee und Dünung laufen mindestens 40° auseinander, die kleinere hat mindestens 60 % der Höhe der größeren, zusammen mindestens 2 m (Météo-France, sonst EWAM). Im Vergleichszeitraum traf das im westlichen Mittelmeer an 2 bis 7 % der Tage zu, in der Biskaya an 16 %, vor Irland an 29 %. Die Schwellen sind nach der Fachliteratur gesetzt (Zhang und Li 2017, Toffoli u. a. 2005), nicht an Unfällen oder Messungen geprüft. Météo-France und EWAM sehen Kreuzsee oft nicht am selben Tag.
+**Kreuzsee**: Windsee und Dünung laufen mindestens 40° auseinander, die kleinere hat mindestens 60 % der Höhe der größeren, zusammen mindestens 2 m (Météo-France, sonst EWAM). Im Vergleichszeitraum traf das im westlichen Mittelmeer an 0 bis 7 % der Tage zu, in der Biskaya an 16 %, vor Irland an 29 %. Die Schwellen sind nach der Fachliteratur gesetzt (Zhang und Li 2017, Toffoli u. a. 2005), nicht an Unfällen oder Messungen geprüft. Météo-France und EWAM sehen Kreuzsee oft nicht am selben Tag.
 
 ## Testlauf vor jeder Veröffentlichung
 
